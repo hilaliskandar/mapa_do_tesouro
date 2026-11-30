@@ -1,259 +1,162 @@
 # Finanças Municipais SP
 
-> **Recuperação SP645:** [plano permanente de passivos](governance/PLANO_RECUPERACAO_PASSIVOS_SP645.md), complementar ao calendário recorrente. Recuperação Siconfi 2026 acionada por workflow missing-only; não considerar ausência como zero. Agendamentos de produção ainda desabilitados.
+Plataforma para integrar, harmonizar e analisar finanças municipais com recortes territoriais verificáveis. Este README é o **guia canônico de orientação do projeto**: explica produto, dados, fontes, algoritmos, estágios e gates. Os relatórios ligados abaixo guardam evidências detalhadas; os registros cronológicos ao final deste arquivo são arquivo histórico, não uma fila atual de tarefas.
 
-> **26/11/2026 — v0.7 em desenvolvimento:** [calendário permanente de atualização das fontes](governance/CALENDARIO_ATUALIZACAO_FONTES_SP645.md) e [catálogo de periodicidades](data/catalogs/source_refresh_calendar.json) registrados, ainda sem agendamentos habilitados. TCE-SP RMRP: 68/68 extratos atualizados e verificados em R2 (run 45858905499); Siconfi 2026: 3220 demonstrativos, 539 municípios.
+> **Regra de continuidade:** a plataforma já estava funcional antes das pesquisas recentes. O trabalho em curso amplia e audita os dados disponíveis, preservando a linha de produção. Uma nova fonte ou snapshot não exige reconstrução da plataforma, repetição integral das coletas, nem publicação automática. Reutilizar artefatos e resultados existentes; alterar somente o componente necessário ao próximo gate.
 
-> 25/11/2026 — v0.6.0 publicada e homologada em produção (run 45594094214 success; evidências 15013120329; 13/13 endpoints novos, API fiscal e cadastro RMRP aprovados). Artefato final 15012300428, release ae755215cebc071800253ce278a0765353ed4165, rollback v0.5.1. Próxima frente v0.7.0: 2026 e transferências, sem promoção financeira automática.
+## Estado atual em 30/11/2026
 
-> v0.6.0 candidata: FINBRA 2013–2025 (218010 células, 72 universos, 24336 agregados), TCESP 2023–2025 (644 municípios, 1932 detalhes anuais, 15 objetos R2 verificados), paridade 1876/1931; 55 divergências preservadas. Run 45578949089 success, artifact 15005133443. Preview externo run 45581272755 deploy e QA fiscal/RMRP aprovados; último controle JSON HTTP 403; corrigido cliente HTTP para padrão já homologado, execução pendente. Produção v0.5.1 preservada. Relatório governance/QA_V060_FINBRA_TCESP_2026_11_25.md.
+| Camada | Situação comprovada | Interpretação operacional |
+|---|---|---|
+| Produção | `v0.6.0`, homologada e publicada em 25/11/2026; [portal](https://finbra-tic-tim-referencia.pages.dev/) | Linha de base funcional, com rollback documentado. Esta branch de integração não a altera. |
+| Integração | `integration/mapa-tesouro-unificado-20261127`, em revisão; PR #235 em rascunho | Consolida incrementos seletivos para v0.7.0. Ainda não mesclada nem publicada. |
+| FINBRA/DCA | 645 municípios, 2013–2025, 26 variáveis, 218.010 células, 72 universos; 676 controles de conservação aprovados | Base fiscal estadual homologada na v0.6.0. Há 40.789 células sem valor, que precisam ser classificadas por fonte, exercício e variável antes de qualquer recuperação. |
+| TCESP | 644 municípios em 2023–2025; 1.932 arquivos anuais; 1.931 comparáveis com DCA: 1.876 iguais e 55 divergentes | Divergências são preservadas para investigação. TCESP não substitui nem se soma automaticamente ao DCA; a capital exige trilha TCM-SP própria. |
+| Siconfi 2026 | 3.220 demonstrativos/836.951 linhas normalizadas em 539 municípios; 106 sem observações e cinco anexos vazios | Staging, ainda não integrado à produção. Consulta vazia não é valor zero nem prova de inexistência. |
+| TCESP 2026 | Coleta estadual concluída para 644 jurisdições | Snapshot e QA disponíveis; integração e homologação ainda pendentes. |
+| Transferegov estadual | Snapshot auditado: 47.392 eventos de desembolso em 645 municípios; 945.970 eventos de pagamento em 644 | Dados de staging. Os eventos pertencem a etapas distintas, são selecionados pelo proponente e não demonstram localização física, natureza de capital ou investimento executado. Agregados autorizados são um corte de publicação separado. |
+| SIAFEM estadual 2025 | 611 municípios consultados fora da RMRP; 520 reconciliados, 91 inconclusivos | Consulta não homologa os valores como execução municipal. Preservar a fila inconclusiva e não imputar zero. |
+| RMRP / investimentos federais e estaduais | Acervo documental e financeiro ampliado, com candidatos de Transferegov, ObrasGov e SIAFEM | Permanece repartido entre cadastro, staging, prévia e análise editorial; cada conjunto tem gate próprio. Não incorporar a prévia integral por conveniência. |
+| Operação recorrente | Catálogo e calendário de refresh registrados | Agendamentos de produção continuam desabilitados; aquisição manual/dirigida não equivale a automação recorrente. |
+| Próximos incrementos | Plano de produção, calendário e UX atualizado em [governance/PLANO_TRABALHO_PRODUCAO_CALENDARIO_UX_2026_11_30.md](governance/PLANO_TRABALHO_PRODUCAO_CALENDARIO_UX_2026_11_30.md) | Alterações locais acrescentam busca TCESP por nome/código, RA/RG/RM/AU e calendário dry-run. O workflow de prévia agora reutiliza o artefato v0.6.0 e recupera fontes TCESP do R2 com hashes fixados. Prévia remota não executada; produção permanece v0.6.0. |
 
-> QA histórico real aprovado: run 45540182687, fonte R2 SHA-256 67a94313e0f0557bc23f48c78a1396fd02ae10ad7923ea2ac2e5c9f2726f65d5, 645 municípios, 13 exercícios, 26 variáveis, 218010 células verificadas; stage() executado literalmente, manifesto principal preservado por cmp, artifact 14988323520. Gatilho push resolveu 404. Sem deploy ou autorização de publicação histórica; próximo gate: conciliação temporal 2021–2025 e agregação histórica RA/RG.
+**Referência operacional desta integração:** [frentes, branches, estado das fontes e próximos gates](governance/WORKSTREAMS_AND_INTEGRATION_2026_11_27.md). **Evidências da release:** [homologação v0.6.0](governance/QA_V060_FINBRA_TCESP_2026_11_25.md).
 
-> v0.6: staging DCA 2013–2025 privado, workflow sp645-dca-history-private.yml; fonte R2 SHA fixado; 645 municípios, 26 variáveis, sem alteração do manifesto v2. Dispatch inicial 404 por workflow novo; adicionado gatilho push, execução a confirmar. Produção v0.5.1 preservada.
+## O que é o projeto
 
-> Produção v0.5.1 confirmada em 25/11/2026 UTC: run 45537933507 success, 194 testes aprovados e 3 skipped, QA local e remoto aprovados, cadastro RMRP preservado, artifact 14987901682. Release v0.5.0 não implantado por teste legado de VERSION; correção 93b0437 e release v0.5.1 no commit 158fb5de. Homologação hierárquica run 45534881706 com 10 cenários aprovados. URL https://finbra-tic-tim-referencia.pages.dev/. Escopo fiscal permanece 2021–2025; sem promoção de novos dados financeiros. Rollback v0.4.1. [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/QA_REGIONALIZACAO_SP645_V050_2026_11_24.md).
+O núcleo da plataforma atende à análise fiscal comparável dos municípios paulistas. Mantém o universo `SP_645` e recortes analíticos coexistentes; não cria uma base diferente para cada recorte. `TIC_TIM_30` permanece como baseline histórico de regressão. O projeto também desenvolve trilhas complementares de investimentos e análises territoriais — em especial RMRP — que não devem ser confundidas com a série fiscal homologada.
 
-> Build real run 45526052647: success, 72 universos, 16 RA e 43 RG, 645 membros em cada partição, 645 geometrias estaduais, 11.501 células Gate D comparadas, QA estático aprovado; artifact 14982431513. Implementado gate adicional de conservação monetária e correspondência exata das listas municipais (f99721fc e 63952291); execução ainda a confirmar. Produção v0.4.1 preservada. Próximos gates: QA de conservação, hierarquia navegável, teste Chromium e prévia isolada. [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/QA_REGIONALIZACAO_SP645_V050_2026_11_24.md).
+Há três produtos relacionados, mas distintos:
 
-> 24/11/2026 — Escopo da plataforma ampliado a SP645 por orientação do usuário: Estado→16 RA→43 RG→município; RM/AU como dimensão alternativa, RMRP como piloto. Reutilizar dimensão SEMIL/Seade consolidada de 14/11, não proxy eleitoral. Join determinístico 645/645 (611 externos + 34 RMRP), sem duplicidade; cobertura regional materializada em INV_SP645_COBERTURA_SIAFEM_2025_RA_RG_RM_AU_2026_11_24.csv (70 grupos; 520 reconciliados externos, 91 inconclusivos, 34 série RMRP separada). Piloto recovery run 45458861802 SUCCESS/readback R2, 5/5 HTTP 200, grid 2 linhas, sem mensagem candidata, zero recuperados; preservar 91 pendências. SHA raw 1f6e637d215d3f6e4999e74b72e15b08c6917ba8b4dfd97680d97d6998b43468. Próximos gates: examinar células e estado dos filtros no HTML privado, controles positivos/negativos, fixar fila, consolidar valores no grão IBGE7/ano e materializar staging estadual; sem homologação financeira ou deploy. [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/INV_SP645_EXPANSAO_PLATAFORMA_RA_RG_2026_11_24.md).
+1. **Plataforma fiscal:** site estático e APIs/artefatos materializados a partir de dados homologados.
+2. **Trilha de investimentos:** aquisição, conciliação e publicação gradual de dados de transferências, convênios e obras, com estados explícitos de staging e homologação.
+3. **Estudos e boletins territoriais:** análises editoriais municipais e sub-regionais, publicadas em fluxo próprio. O conteúdo editorial não é, por si só, entrada da base fiscal nem prova de integração de API.
 
-> S03 recuperação dirigida — 24/11/2026: cobertura inicial 611/611, 520 reconciliados e 91 inconclusivos (75 consulta_sem_totalizador, 15 resposta_ValueError, 1 ConnectionError). Implementados coletor diagnóstico 074707bc911135e1a1ab219a0f7b9c69dbbc7693 e modo recovery 0649eb54f9eec25f669fee3b6c2b1da456c4ab1e. Disparo aceito para offset=0,limit=5,year=2025,mode=recovery; resultado e readback pendentes. Não promover dados financeiros ou imputar zero por palavras-chave. Preservar fila de 91 até evidência; não avançar offset em fila mutável sem fixar o universo. Plataforma v0.4.1 preservada. [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/INV_SP645_S03_RECUPERACAO_PILOTO_2026_11_24.md).
+A produção segue static-first em Cloudflare Pages. Snapshots grandes ou privados permanecem em R2; SQLite e contratos de dados apoiam normalização, cálculo e auditoria. Não introduzir uma nova camada de infraestrutura quando a transformação pode ser resolvida nos artefatos e workflows existentes.
 
-> **S03 CHECKPOINT 611 — 24/11/2026: lote unitário offset=610,limit=1,year=2025 concluído no [run 45453762714](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45453762714), IBGE7 3557303 reconciliado, 2 convênios-ano, 2 pagamentos e R$ 627.739,67; readback R2 aprovado. Acumulado: 611/611 consultados, 520 reconciliados, 91 inconclusivos, zero não consultados, 1.584 convênios-ano, 1.711 pagamentos e R$ 1.127.383.689,47; sem homologação financeira. Primeira passagem territorial concluída. Próximo gate: diagnosticar e recuperar 91 inconclusivos sem imputar zero; testar lote histórico de 25. Produção v0.4.1 preservada.** [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/INV_SP645_S03_FECHAMENTO_PRIMEIRA_PASSAGEM_2025_2026_11_24.md).
+## Fontes e acervo
 
-> **S03 CHECKPOINT 610 — 24/11/2026: lote offset=605,limit=5,year=2025 concluído no [run 45451693987](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45451693987), cinco reconciliados, zero novas inconclusivas, 18 convênios-ano, 21 pagamentos e R$ 10.026.873,01; readback R2 aprovado. Acumulado: 610/611 consultados, 519 reconciliados, 91 inconclusivos, 1 não consultado, 1.582 convênios-ano, 1.709 pagamentos e R$ 1.126.755.949,80; sem homologação financeira. Próximo offset=610,limit=1,year=2025; opção unitária incluída no workflow da branch operacional pelo commit e6ce001eefe1f982d7bb8c287cabbf87c522fb49. Produção v0.4.1 preservada.** [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/INV_SP645_S03_LOTE_605_RETOMADA_2026_11_24.md).
+A prioridade é **reutilizar o que já foi adquirido e validado**. O acervo FINBRA local no Drive cobre 2013–2025 e inclui anexos, crosswalks, QA e reconciliações; Siconfi externo atende validação por amostra, atualização incremental e investigação de lacunas. Reaquisição integral só se justifica quando falta um artefato adequado, a fonte foi retificada ou há necessidade documentada.
 
-> **S03 CHECKPOINT 605 — 24/11/2026: lote ampliado offset=590,limit=15,year=2025 concluído no [run 45450574721](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45450574721) em 38 s, 15 reconciliados, zero novas inconclusivas, 34 convênios-ano, 37 pagamentos e R$ 16.711.554,63; readback R2 aprovado. Acumulado: 605/611 consultados, 514 reconciliados, 91 inconclusivos, 6 não consultados, 1.564 convênios-ano, 1.688 pagamentos e R$ 1.116.729.076,79; sem homologação financeira. Próximo offset=605,limit=5,year=2025; depois offset=610,limit=1 sujeito a ajuste de workflow. Produção v0.4.1 preservada.** [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/INV_SP645_S03_LOTE_590_RETOMADA_2026_11_24.md).
+| Fonte | Conteúdo e função | Regra principal |
+|---|---|---|
+| FINBRA / Siconfi — DCA | Contas anuais fiscais municipais e série principal | Preservar estágio, exercício, código e entrega; harmonizar via crosswalk versionado. |
+| Siconfi — RREO e RGF | Indicadores e demonstrativos fiscais periódicos, inclusive RCL, pessoal, dívida e caixa | Não converter anexos ausentes/vazios em zero; cobertura depende de demonstrativo e período. |
+| Tesouro Transparente — CAPAG | Classificação oficial de capacidade de pagamento | Guardar a classe oficial e seu exercício; não substituir por escore próprio. |
+| TCESP / TCM-SP | Receitas e despesas municipais em fontes de controle externo | Conciliar pares comparáveis; preservar divergências, estágio e jurisdição. TCM-SP é a trilha da capital. |
+| Transferegov | Propostas, convênios, desembolsos e pagamentos | Separar etapa, instrumento e município proponente; não inferir execução territorial pela sede do proponente. |
+| SIAFEM-SP | Movimentações vinculadas a instrumentos estaduais | Tratar a chave e o estágio financeiro conforme a evidência; colisões e respostas inconclusivas ficam explícitas. |
+| ObrasGov | Cadastro e ficha de projetos | Vínculo cadastral não comprova obra executada, valor pago ou localização física. |
+| IBGE, Seade e SEMIL | Códigos, população, hierarquias e dimensões territoriais | Usar dimensões oficiais versionadas; não inferir fronteiras a partir de nomes ou proxies eleitorais. |
+| Acervo local | Snapshots, planilhas, manifestos e produtos intermediários já disponíveis | Ver [prioridade de fontes e acervo](governance/SOURCES.md); registrar SHA-256 do arquivo efetivamente utilizado. |
 
-> **S03 CHECKPOINT 590 — 24/11/2026: lote offset=585,limit=5,year=2025 concluído no [run 45442371592](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45442371592), com cinco reconciliados, zero novas inconclusivas, 21 convênios-ano, 25 pagamentos e R$ 16.001.234,06. SHA-256 e readback R2 aprovados. Acumulado: 590/611 consultados, 499 reconciliados, 91 inconclusivos, 21 não consultados, 1.530 convênios-ano, 1.651 pagamentos e R$ 1.100.017.522,16; sem homologação financeira. Próximo teste offset=590,limit=15,year=2025 após idempotência. Produção v0.4.1 preservada.** [Relatório](https://github.com/hilaliskandar/mapa_do_tesouro/blob/investimentos-territoriais-sp645-20261111/governance/INV_SP645_S03_LOTE_585_RETOMADA_2026_11_24.md).
+Inventários complementares: [expansão SP645](governance/EXPANSAO_SP_645.md), [inventário analítico v7](governance/ANALYTICAL_INVENTORY_V7.md), [cobertura fiscal de 2026](governance/COBERTURA_FISCAL_2026_SP645_2026_11_26.md), [plano de recuperação de passivos](governance/PLANO_RECUPERACAO_PASSIVOS_SP645.md), [staging financeiro Transferegov](governance/INV_SP645_TRANSFEREGOV_FINANCIAL_STAGING_2026_11_27.md) e [catálogo de fontes RMRP](editorial/rmrp/README.md).
 
-> **S03 CHECKPOINT 585 — 24/11/2026:** lotes SIAFEM/SP 2025 `offset=575` e `offset=580` concluídos nos [runs 45422449524](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45422449524) e [45422686722](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45422686722), ambos com `SP645_SIAFEM_PILOT_READBACK_PASS` e hash verificado no R2 privado. Incremento: dez consultados, seis reconciliados, quatro inconclusivos IBGE7 `3554656`, `3554706`, `3554755`, `3554953` (`ValueError`, não imputar zero), 24 convênios-ano, 27 pagamentos, R$ 19.611.755,18. **Acumulado: 585/611 consultados, 494 reconciliados, 91 inconclusivos, 26 ainda não consultados, 1.509 convênios-ano, 1.626 pagamentos, R$ 1.084.016.288,10 nas respostas verificadas.** Controles CSV +2 execuções, +2 snapshots, +10 cobertura, +4 pendências (`S03-100/103`). [Relatório auditável](governance/INV_SP645_S03_LOTES_575_580_RETOMADA_2026_11_24.md). Próximo lote `offset=585,limit=5,year=2025` após verificação de idempotência; sem promoção financeira à produção v0.4.1.
+## Fluxo de dados e algoritmos
 
-> **S03 CHECKPOINT 575 — 24/11/2026:** lotes estaduais SIAFEM 2025 `offset=565` e `offset=570` concluídos em [run 45417260570](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45417260570) e [run 45417520351](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45417520351), com `SP645_SIAFEM_PILOT_READBACK_PASS` e SHA-256 verificado no R2 privado. Incremento: dez consultas, oito reconciliadas, duas inconclusivas IBGE7 `3553906` e `3554201` (`ValueError`, sem imputar zero), 17 convênios-ano, 17 pagamentos e R$ 8.629.074,15. **Acumulado: 575/611 consultados, 488 reconciliados, 87 inconclusivos, 36 ainda não consultados; 1.485 convênios-ano, 1.599 pagamentos e R$ 1.064.404.532,92 das respostas verificadas.** Controles CSV: execuções +2, snapshots +2, cobertura +10, pendências +2 (`S03-98/99`). [Relatório auditável](governance/INV_SP645_S03_LOTES_565_570_RETOMADA_2026_11_24.md). Próxima consulta `offset=575,limit=5,year=2025` após idempotência; sem promoção financeira à produção v0.4.1.
-
-> **S03 CHECKPOINT 565 — 24/11/2026:** lotes SIAFEM/SP 2025 `offset=555` e `offset=560` concluídos com [run 45413350381](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45413350381) e [run 45413587161](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45413587161), `SP645_SIAFEM_PILOT_READBACK_PASS` e hashes no R2 privado. Incremento: dez consultados, oito reconciliados, dois inconclusivos IBGE7 `3552908` e `3553104` (`ValueError`, sem imputar zero), 21 convênios-ano, 22 pagamentos, R$ 9.415.875,21. **Acumulado: 565/611 consultados, 480 reconciliados, 85 inconclusivos, 46 ainda não consultados, 1.468 convênios-ano, 1.582 pagamentos, R$ 1.055.775.458,77 das respostas verificadas.** Controles CSV +2 execuções, +2 snapshots, +10 cobertura, +2 pendências (`S03-96/97`). [Relatório auditável](governance/INV_SP645_S03_LOTES_555_560_RETOMADA_2026_11_24.md). Próximo `offset=565,limit=5,year=2025`, após idempotência; não houve promoção financeira à produção v0.4.1.
-
-> **S03 CHECKPOINT 555 — 24/11/2026:** lotes SIAFEM/SP 2025 `offset=545` e `offset=550` concluídos em [run 45405898519](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45405898519) e [run 45406223157](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45406223157), com `SP645_SIAFEM_PILOT_READBACK_PASS` e SHA-256 no R2 privado. Incremento: dez municípios consultados, nove reconciliados, um inconclusivo IBGE7 `3552551` (`ValueError`, não imputar zero), 34 convênios-ano, 34 pagamentos, R$ 28.425.543,80. **Acumulado: 555/611 consultados, 472 reconciliados, 83 inconclusivos, 56 não consultados, 1.447 convênios-ano, 1.560 pagamentos, R$ 1.046.359.583,56 nas respostas verificadas.** Controles CSV +2 execuções, +2 snapshots, +10 cobertura, +1 pendência (`S03-95`). [Relatório de auditoria](governance/INV_SP645_S03_LOTES_545_550_RETOMADA_2026_11_24.md). Próximo `offset=555,limit=5,year=2025`, após idempotência; sem promoção financeira à produção v0.4.1.
-
-> **S03 CHECKPOINT 550 — 24/11/2026:** lote `offset=545,limit=5,year=2025` concluído com [run 45405898519](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45405898519) e `SP645_SIAFEM_PILOT_READBACK_PASS`, cinco respostas reconciliadas, nenhum inconclusivo novo, 18 convênios-ano, 18 pagamentos agregados, R$ 14.446.321,31. **Acumulado fora da RMRP: 550/611 consultados, 468 reconciliados, 82 inconclusivos, 61 não consultados; 1.431 convênios-ano, 1.544 pagamentos, R$ 1.032.380.361,07** das respostas verificadas. Controles CSV `execucoes/snapshots/cobertura` atualizados (1/1/5), nenhuma nova pendência. [Relatório auditável](governance/INV_SP645_S03_LOTE_545_RETOMADA_2026_11_24.md). Próxima consulta `offset=550,limit=5,year=2025` após idempotência. Sem promoção financeira à produção v0.4.1.
-
-> **S03 CHECKPOINT 545 — 24/11/2026:** execução dos lotes SIAFEM/SP 2025 `offset=535` e `offset=540`, `limit=5`, com [runs 45401228164](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45401228164) e [45401451460](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45401451460) aprovados, inclusive hash e `SP645_SIAFEM_PILOT_READBACK_PASS` no R2 privado. Incremento: 10 consultados, 9 reconciliados, 1 inconclusivo IBGE7 `3551306` (`ValueError`, não imputar zero), 42 convênios-ano, 47 pagamentos agregados, R$ 43.632.540,63. **Acumulado: 545/611 consultados, 463 reconciliados, 82 inconclusivos, 66 não consultados, 1.413 convênios-ano, 1.526 pagamentos, R$ 1.017.934.039,76** das respostas verificadas. Controles CSV sincronizados: execuções +2, snapshots +2, cobertura +10, pendências +1 (`S03-94`). [Relatório auditável](governance/INV_SP645_S03_LOTES_535_540_RETOMADA_2026_11_24.md). Próximo lote `offset=545, limit=5, year=2025` após idempotência. Não houve incorporação dos valores financeiros à produção v0.4.1.
-
-> **S03 CHECKPOINT 535 — 24/11/2026:** retomada SIAFEM/SP 2025 no [run 45399204887](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45399204887), `offset=530,limit=5,year=2025`, sucesso e `SP645_SIAFEM_PILOT_READBACK_PASS` com hash no R2 privado. Cinco respostas reconciliadas, nenhum inconclusivo novo, 15 convênios-ano, 18 pagamentos agregados e R$ 9.907.173,56 no lote. **Acumulado: 535/611 municípios consultados, 454 reconciliados, 81 inconclusivos, 76 não consultados, 1.371 convênios-ano, 1.479 pagamentos, R$ 974.301.499,13 nas respostas verificadas.** Controles de execução/snapshot/cobertura atualizados (1/1/5); nenhuma nova pendência. [Relatório auditável](governance/INV_SP645_S03_LOTE_530_RETOMADA_2026_11_24.md). Próxima janela `offset=535,limit=5,year=2025`, após idempotência; publicação monetária permanece bloqueada.
-
-> **S03 CHECKPOINT 530 — 24/11/2026:** lote `offset=525, limit=5, year=2025` concluído no [run 45396257323](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45396257323) com `SP645_SIAFEM_PILOT_READBACK_PASS` em R2 privado. **530/611 municípios consultados, 449 reconciliados, 81 inconclusivos, 81 não consultados; 1.356 convênios-ano, 1.461 pagamentos agregados, R$ 964.394.325,57 em liberações líquidas/estornos nas respostas verificadas.** Lote: quatro reconciliados e um `ValueError` (IBGE7 `3549607`, não imputar zero). CSVs `execucoes/snapshots/cobertura/pendencias` sincronizados; [relatório auditável](governance/INV_SP645_S03_LOTE_525_RETOMADA_2026_11_24.md). Próximo `offset=530, limit=5, year=2025`, mediante checagem de idempotência. Estes valores **não estão homologados como execução municipal nem incorporados à produção v0.4.1**.
-
-> **ATUALIZAÇÃO PÚBLICA CONCLUÍDA — 24/11/2026:** após [PR #234](https://github.com/hilaliskandar/mapa_do_tesouro/pull/234), foi publicada a [release v0.4.1](https://github.com/hilaliskandar/mapa_do_tesouro/releases/tag/v0.4.1) no endereço https://finbra-tic-tim-referencia.pages.dev/. A [consulta cadastral da RMRP](https://finbra-tic-tim-referencia.pages.dev/territorio-rmrp-validado.html) apresenta 34 municípios e quatro sub-regiões, sem valores financeiros. [QA produtivo 45395727209](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45395727209) encerrou com `success`, verificado também na Cloudflare. [Relatório técnico na main](https://github.com/hilaliskandar/mapa_do_tesouro/blob/main/governance/INV_RMRP_RELEASE_V0_4_1_PRODUCAO_2026_11_24.md). A coleta estadual SIAFEM/2025 fora da RMRP continua em 525/611; não publicar pagamentos/obras sem homologação.
-
-> **PLATAFORMA PÚBLICA — [Mapa do Tesouro · Finanças Municipais SP](https://finbra-tic-tim-referencia.pages.dev/)**  
-> Endereço de produção documentado: **https://finbra-tic-tim-referencia.pages.dev/**. A base pública tem ciclo de homologação próprio; os snapshots federais e estaduais experimentais não são incorporados automaticamente. Prévia e estudos específicos não se confundem com a produção.
-> **Auditoria de atualização pública em 23/11/2026:** [matriz de elegibilidade e gates de publicação](governance/INV_RMRP_AUDITORIA_ELEGIBILIDADE_PUBLICACAO_2026_11_23.md). A produção permanece na release v0.4.0; os novos dados de investimentos ainda estão em prévia/QA, sem promoção monetária automática.
-> **Avanço da incorporação cadastral — 23/11/2026:** criada em `app/static/data/api/v3/investimentos/rmrp/territorio-validado.json` uma dimensão territorial validada dos **34 municípios e quatro sub-regiões legais (15/6/6/7)**, sem valores monetários, pontos geográficos ou classificação de execução. Adicionada a página `territorio-rmrp-validado.html` e integração à prévia PR 233 pelos scripts `deployment/materialize_investimentos_preview.py` e `deployment/qa_investimentos_preview.py`, com QA de unicidade IBGE7, cardinalidade legal, campos estritamente cadastrais e correspondência ao cadastro preexistente. **Estado:** commits realizados e testes remotos aguardando verificação; nenhuma promoção de produção. **Prévia prevista:** https://pr-233.finbra-tic-tim-referencia.pages.dev/territorio-rmrp-validado.html. **Produção:** https://finbra-tic-tim-referencia.pages.dev/. `public_release_authorized=false` para medidas financeiras ainda não homologadas. 
-> **Gate cadastral RMRP — prévia validada em 23/11/2026:** [consulta territorial dos 34 municípios e quatro sub-regiões](https://pr-233.finbra-tic-tim-referencia.pages.dev/territorio-rmrp-validado.html) e [JSON](https://pr-233.finbra-tic-tim-referencia.pages.dev/data/api/v3/investimentos/rmrp/territorio-validado.json). Build, QA local e QA HTTP remoto do job `build-deploy-qa` aprovados no [run 45283751255](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45283751255). [Relatório do gate](governance/INV_RMRP_CATALOGO_TERRITORIAL_PREVIA_HOMOLOGACAO_2026_11_23.md). **A versão de produção continua v0.4.0; não houve promoção de dados financeiros experimentais.** O job independente `rmj-browser-qa` foi cancelado e não comprova QA visual.
-> **Candidata estadual SP645 com cadastro RMRP — 23/11/2026:** constatou-se que o workflow genérico da PR 233 não substitui o build estadual. Criado o overlay restrito `deployment/materialize_rmrp_territorial_sp645.py` e acrescidos gates local e remoto ao `pages-sp645-candidate.yml`. [Execução de QA 45285817646](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45285817646), alias isolado previsto `sp645-rmrp-cadastro`. [Relatório e condições de publicação](governance/INV_RMRP_GATE_CADASTRAL_CANDIDATA_SP645_2026_11_23.md). **A candidata foi disparada; aprovação final depende do resultado dos testes. A produção v0.4.0 permanece inalterada e não foi autorizada a promoção dos indicadores financeiros provisórios.**
-> **Continuidade 23/11/2026 — release isolada:** a candidata SP645 na branch de pesquisa concluiu [run 45285817646](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45285817646) com **success**, incluindo QA local/remoto SP645, API v2 e catálogo RMRP. Criada a [PR 234](https://github.com/hilaliskandar/mapa_do_tesouro/pull/234), **draft e derivada da main**, com apenas a dimensão territorial cadastral e workflows opt-in; o primeiro teste isolado [run 45286673670](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45286673670) também terminou **success**. Prévia isolada: https://sp645-rmrp-release.finbra-tic-tim-referencia.pages.dev/territorio-rmrp-validado.html. Foi integrado QA desktop/mobile via Playwright ao workflow estadual; nova [execução 45293324821](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45293324821) ainda sem aceite final nesta anotação. Nenhuma promoção financeira ou deploy produtivo; v0.4.0 preservada.
-> **Gate cadastral de release isolada — 23/11/2026:** a [PR 234](https://github.com/hilaliskandar/mapa_do_tesouro/pull/234) superou QA estadual e API v2, mas o navegador identificou bloqueio CSP de script inline. A correção está na branch isolada: `territorio-rmrp-validado.js` externo e HTML associado, sem relaxar a CSP. O [run 45294130089](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45294130089) valida a correção e mantém o gate de produção fechado. Documentação da [release isolada](https://github.com/hilaliskandar/mapa_do_tesouro/blob/release-rmrp-cadastro-sp645-20261123/governance/INV_RMRP_GATE_CADASTRAL_RELEASE_ISOLADA_2026_11_23.md). Produção v0.4.0; coleta SIAFEM fora da RMRP preservada no checkpoint 525.
-> **Candidata pública v0.4.1 — 23/11/2026:** [PR 234 de release isolada](https://github.com/hilaliskandar/mapa_do_tesouro/pull/234) com `VERSION=0.4.1`, [notas de release](https://github.com/hilaliskandar/mapa_do_tesouro/blob/release-rmrp-cadastro-sp645-20261123/governance/RELEASE_NOTES_V0_4_1.md), catálogo territorial RMRP34 e link no início do portal. Os testes estaduais, de API v2 e QA remoto tiveram sucesso na prévia; última [execução 45295117443](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/45295117443) repete QA de navegador desktop/mobile após resolver script CSP e teste histórico de versão. `public_release_authorized=false` continua para finanças de investimentos; **produção v0.4.0 ainda preservada**.
-
-
-
-
-
-
-
-
-
-**Pesquisa federal de investimentos — atualização de 14/11/2026.** A trilha SP645/RMRP de Transferegov e Obrasgov permanece em desenvolvimento. A nova API oficial Obrasgov (OpenAPI 3.1) declara atualização em 13/11/2026 e retornou **21.068 projetos com UF principal SP**; esse total não equivale aos **4.212 projetos ligados a proponentes paulistas**, nem aos **218 ligados a proponentes da RMRP**, recuperados pela cadeia documental Transferegov. Há auditoria de situação e geometria de 40 projetos da RMRP em [run 43661453030](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/43661453030); seus resultados dependem de confirmação do job. **Leia antes de interpretar valores:** [relatório federal de continuidade](governance/RELATORIO_CONTINUIDADE_FEDERAL_TRANSFEREGOV_OBRASGOV_2026_11_14.md), [procedimento de conciliação](governance/PROCEDIMENTO_REVISTO_INVESTIMENTOS_FEDERAIS_ESTADUAIS_RMRP_2026_11_14.md) e [README operacional da RMRP](editorial/rmrp/README.md). Nenhuma publicação de gasto federal homologado foi realizada.
-
-
-**Guia canônico da RMJ:** [documentação operacional, metodologia, evidências e publicação](editorial/rmj/README.md). O boletim da RMJ é publicado separadamente em https://financas-rmj.pages.dev/; não se confunde com o portal estadual.
-
-Plataforma auditável para ingestão, harmonização, análise e visualização territorial de finanças municipais, com base principal no FINBRA/Siconfi e integração progressiva de DCA, RREO, RGF, CAPAG, população e demais fontes oficiais.
-
-O repositório nasceu do projeto `mapa_do_tesouro`, cuja metodologia e rotinas históricas permanecem como ancestral do núcleo atual. A arquitetura vigente, porém, separa dados, regras analíticas, documentação, build estático e publicação.
-
-## Estado canônico
-
-A produção pública vigente é a release `v0.4.0`, com:
-
-- universo estadual `SP_645` como padrão;
-- 13 universos analíticos sobrepostos no painel;
-- API editorial estática v1;
-- 11 universos editoriais para boletins fiscais;
-- 287 contextos município × universo;
-- RMSP editorial com 38 municípios, excluindo a capital;
-- Cidades Médias com 33 municípios, inclusive as sobreposições com RM/AU;
-- frontend e API publicados no Cloudflare Pages;
-- QA automatizado local e remoto.
-
-O baseline `TIC_TIM_30` permanece preservado como referência histórica de regressão e rollback.
-
-## Arquitetura atual
+O caminho lógico existente é:
 
 ```text
-fontes oficiais / snapshots aprovados
-            ↓
-        ingestão
-            ↓
- normalização + harmonização
-            ↓
-       proveniência
-            ↓
-     SQLite canônico
-            ↓
- agregações / indicadores
-            ↓
- estatísticas / tipologias / pares
-            ↓
-       QA e hashes
-            ↓
-      JSON static-first
-            ↓
-      frontend estático
-            ↓
- Cloudflare Pages / CDN
+fonte oficial ou snapshot aprovado
+→ aquisição e manifesto/hash
+→ validação estrutural e de cobertura
+→ normalização e classificação
+→ harmonização temporal/territorial
+→ núcleo analítico e proveniência
+→ agregações e indicadores reproduzíveis
+→ exportação estática
+→ QA de dados, API e interface
+→ prévia isolada
+→ homologação e release
 ```
 
-Consultas dinâmicas e D1 permanecem opcionais. A API editorial v1 é formada por JSONs estáticos publicados no mesmo build e não introduz servidor de API em runtime.
+1. **Aquisição idempotente.** Identificar cada carga por fonte, território, exercício/período e produto. Preservar bruto, data, metadados e hash. Reusar snapshots com hash correspondente; registrar falhas, respostas vazias e retries sem duplicar observações.
+2. **Validação antes da interpretação.** Conferir esquema, tipos, chaves, contagens, integridade do arquivo e cobertura esperada. “Sem linha”, “arquivo vazio”, “não aplicável”, “indisponível” e zero são estados diferentes.
+3. **Normalização fiscal.** Mapear campos/códigos brutos para variáveis canônicas usando crosswalk com faixa temporal, fonte, demonstrativo, estágio, finalidade e regra. Manter contas sintéticas e terminais distintas e impedir dupla contagem de pais e filhos.
+4. **Harmonização territorial e temporal.** Usar IBGE7 como identificador municipal e dimensão oficial versionada para RA/RG/RM/AU e sub-regiões. Mudanças de código, jurisdição ou classificação ficam registradas; não se juntam séries apenas por semelhança de nome.
+5. **Modelo longo e proveniência.** A observação é identificada logicamente por município, ano/período e variável. Cada valor ou ausência rastreia artefato, campo/linha, regra de transformação e antecedentes. Estados: `observado`, `ausente`, `nao_aplicavel`, `em_revisao`; zero é observado.
+6. **Reconciliação entre fontes.** Comparar apenas medidas com conceitos, período e estágio compatíveis. No TCESP/DCA, manter os 55 pares divergentes para exame; não substituir, somar ou escolher uma fonte silenciosamente. Em transferências, não somar pagamento e desembolso: são etapas diferentes.
+7. **Agregação analítica.** Calcular agregados, indicadores, cobertura, estatísticas e comparações a partir de observações canônicas e regras versionadas. Indicadores legais vêm dos demonstrativos próprios; CAPAG permanece classificação oficial; proxies e resultados derivados são rotulados como tais.
+8. **Publicação com corte por elegibilidade.** A materialização estática recebe apenas dados com contrato, fonte, QA e status compatíveis. Staging pode gerar prévias explicitamente rotuladas, nunca ingressa em produção por estar presente no branch. Saídas públicas de transferências agregam no grão autorizado e retiram registros individuais.
+9. **Gates de release.** Verificar conservação e paridade, completude/cobertura, schema e API, regressão do baseline, CSP, acessibilidade/interação e QA remoto. Registrar versão de aplicação, schema, dados, metodologia, hashes, artefato e rollback.
 
-## Universos
+Referências: [arquitetura](governance/ARCHITECTURE.md), [metodologia](governance/METHODOLOGY.md), [modelo de dados e linhagem](governance/DATA_MODEL.md), [integração documental](governance/DOCUMENTATION_ARCHITECTURE.md).
 
-### TIC_TIM_30
+### Onde os algoritmos estão implementados
 
-É o baseline de regressão e o universo atualmente publicado. Qualquer expansão deve preservar sua paridade ou explicar formalmente as divergências.
+| Componente | Localização principal | Papel |
+|---|---|---|
+| Aquisição Siconfi/DCA | `pipeline/acquire/siconfi_dca*.py`; `pipeline/acquire/siconfi_periodic_2026.py` | Coletar séries anuais e demonstrativos periódicos, com controle de lote e retomada. |
+| Normalização e crosswalk fiscal | `pipeline/normalize/`; `pipeline/ingest/import_multifuentes.py` | Converter campos/códigos de origem para contratos canônicos, preservando estágio e proveniência. |
+| Banco e build fiscal | `pipeline/build/build_analytical_database.py`; `pipeline/build/build_sp645_private_site.py` | Montar núcleo analítico e site candidato sem escrever diretamente na produção. |
+| Exportação e APIs estáticas | `pipeline/build/export_static_data.py`; `pipeline/build/export_state_api_v2.py`; `pipeline/build/export_regional_api_v2.py` | Materializar consultas por território, período e variável para consumo no site. |
+| Auditoria de cobertura/conservação | `pipeline/qa/audit_dca_function_missingness.py`; `pipeline/qa/audit_ra_rg_conservation.py` | Examinar lacunas e verificar se agregações territoriais conservam os valores de origem. |
+| Transferegov SP645 | `pipeline/acquire/sp645_transferegov_financial.py`; `pipeline/acquire/sp645_transferegov_financial_audit.py`; `pipeline/build/export_sp645_transferegov_financial.py` | Coletar, auditar e agregar por município proponente, ano e etapa. |
+| TCESP | `pipeline/build/import_tcesp_investimentos.py`; `deployment/rebuild_tcesp_r2.py`; `deployment/stage_tcesp_api_v2.py` | Reconstituir/agregar snapshots e preparar uma API candidata isolada. |
+| Investimentos RMRP | `pipeline/acquire/collect_*rmrp*.py`; `pipeline/build/import_inv_rmrp_*_dev.py`; `deployment/build_rmrp_fed*_private.py` | Manter investigação documental e prévias privadas separadas do núcleo fiscal homologado. |
+| Materialização e QA de prévia | `deployment/materialize_*preview.py`; `deployment/qa_*` | Aplicar overlays delimitados e validar site/API/navegador antes de qualquer release. |
 
-### SP_645
+Os diretórios contêm também scripts experimentais e artefatos de QA. A presença de um script não significa que a fonte está homologada ou que o algoritmo já compõe a publicação. Consultar o workflow e o relatório de evidência da etapa.
 
-É o universo estadual em preparação. A prova de escala já valida 645 municípios, mas a primeira release estadual exige cobertura multifuentes compatível com o contrato conceitual do baseline.
+## Etapas do trabalho e estado dos produtos
 
-## Princípios obrigatórios
+| Etapa | Realizado | Próximo limite/gate |
+|---|---|---|
+| 1. Núcleo funcional e baseline | Plataforma fiscal publicada; `TIC_TIM_30` preservado como regressão; arquitetura de dados e publicação estática estabelecida | Toda ampliação deve passar por regressão da linha atual. |
+| 2. Expansão estadual fiscal | FINBRA/DCA 2013–2025 homologado para SP645; integração TCESP 2023–2025 comparada com controles de conservação | Investigar divergências e lacunas sem alterar dados homologados por inferência. |
+| 3. Dados de 2026 | Inventários e aquisições de Siconfi e TCESP concluídos em parte substancial do universo | Classificar vazios, harmonizar períodos/anexos e homologar antes de integrar; TCM-SP à parte. |
+| 4. Passivos e atualizações | Fila fonte × município × período e calendário documentados; snapshots reaproveitáveis | Recuperar lacunas efetivas, priorizando RMRP e depois SP645; manter agendamentos desabilitados até o gate operacional. |
+| 5. Investimentos federais/estaduais | Catálogos e snapshots de Transferegov, ObrasGov e SIAFEM; agregação estadual de Transferegov auditada | Validar semântica, cobertura, eventos negativos/zero, natureza de capital e localização; integrar somente o corte aprovado. |
+| 6. Produto RMRP | Dimensão cadastral dos 34 municípios e sub-regiões; estudos e fluxo editorial próprios | Distinguir catálogo territorial, análise editorial e métricas financeiras; nenhuma inferência de execução/localização sem prova. |
+| 7. Integração v0.7 | Branch reúne incrementos selecionados das PRs #233, #232, #213 e release estadual; controles e workflows foram portados seletivamente | Concluir CI e prévia isolada, revisar interface e artefatos, corrigir achados e então avaliar PR/release. Produção v0.6.0 segue intacta. |
 
-- ausência nunca é zero;
-- dados oficiais, agregações analíticas, indicadores derivados, indicadores legais e classificações oficiais são objetos distintos;
-- indicadores legais usam seus demonstrativos próprios;
-- mudanças de código, estágio ou fonte devem permanecer visíveis no crosswalk;
-- conta-pai e conta-filha não podem ser somadas sem regra de hierarquia;
-- valores, status e proveniência são versionados;
-- ranking e pares são instrumentos comparativos, não avaliação normativa;
-- uma funcionalidade aprovada não pode desaparecer silenciosamente de uma versão futura;
-- artefatos publicados devem ser relacionáveis ao build por SHA-256.
+### Achados pontuais da revisão da candidata
 
-## Regra territorial
+A última leitura do código identificou três pontos no caminho de prévia da branch que devem ser resolvidos antes de usar o workflow, sem alterar a arquitetura funcional: o alias recebido por `pages-sp645-candidate.yml` precisa ser validado para impedir que um dispatch aponte para `main`; o QA de navegador de RMRP usa uma URL fixa em vez do alias do dispatch; e `materialize_rmrp_territorial_sp645.py` insere a sequência literal `\\n` no HTML. O preview da candidata ainda não foi considerado evidência de homologação. Esses itens pertencem ao gate da integração; não justificam reconstruir a plataforma ou refazer a aquisição dos dados.
 
-`despesa_territorial` usa a regra canônica `strict_complete`:
+### Inventário interpretativo da RMRP
 
-```text
-Urbanismo
-+ Habitação
-+ Saneamento
-+ Gestão Ambiental
-+ Transporte
-```
+O inventário tem várias unidades de análise e não deve ser reduzido a um total único. A fotografia documentada para RMRP registra:
 
-O agregado só é observado quando os cinco componentes estão observados. Caso contrário, permanece `NA`. A regra histórica parcial é preservada apenas para regressão.
+| Conjunto | Quantidade inventariada | O que representa e o que não representa |
+|---|---:|---|
+| Transferegov discricionário | 6.410 propostas; 1.793 linhas de convênio; 2.537 eventos de desembolso; 1.240 vínculos de emenda | Chaves e eventos selecionados pelos 34 municípios proponentes; não são uma soma monetária homogênea nem medida de investimento executado. |
+| Gestão de Parcerias | 743 propostas, 34/34 municípios consultados | Propostas e planejamento; há situações e campos ausentes. Não são pagamentos ou despesa municipal. |
+| Transferências Especiais | 284 planos e cadeia de documentos consultada | Valor de plano, empenho, documento hábil e ordem são estágios distintos; ordem enviada ao banco não prova crédito ao beneficiário. |
+| ObrasGov vinculado a proponentes RMRP | 218 projetos/fichas no inventário RMRP | Cadastro e valor previsto não comprovam localização física nem execução. O inventário estadual mais recente lista 4.224 projetos em 625 municípios e também exige validação própria. |
+| SIAFEM-SP RMRP | 238 consultas município-ano; 752 chaves brutas, 889 registros instrumento-ano, 1.017 pagamentos agregados; R$ 305.521.029,20 em movimentos de liberação/estorno (2020–12/11/2026) | Série conciliada com totalizadores da consulta, mas não homologada como despesa municipal ou investimento de capital realizado; colisões de identificador e estágio permanecem ressalvas. |
+| Território | 34 municípios e quatro sub-regiões oficiais, distribuição 15/6/6/7 | Cadastro territorial validado; não localiza automaticamente projetos ou obras no território. |
+| Estudos e boletins | 34 estudos municipais e quatro análises sub-regionais publicados em fluxo editorial | Produto editorial próprio, distinto da ingestão e da API fiscal. |
 
-## Fontes fiscais
+Os quantitativos vêm de fotografias com datas e critérios diferentes; sua soma não tem significado analítico. Para acompanhar a cadeia de trabalho, ler a documentação de aquisição e conciliação FED01–FED21, os relatórios SIAFEM e a [auditoria de elegibilidade para publicação](governance/INV_RMRP_AUDITORIA_ELEGIBILIDADE_PUBLICACAO_2026_11_23.md). O [guia operacional da RMRP](editorial/rmrp/README.md) é evidência detalhada, não uma série fiscal homologada. Em especial, valores brutos documentais não significam despesa municipal, investimento de capital executado, benefício local ou obra geolocalizada.
 
-- Siconfi/FINBRA — DCA;
-- RREO — inclusive RCL quando aplicável;
-- RGF Anexo 01 — Despesa Total com Pessoal;
-- RGF Anexo 02 — dívida;
-- RGF Anexo 05 — disponibilidade de caixa e restos a pagar;
-- Tesouro Transparente — CAPAG;
-- IBGE — população e demais denominadores quando incorporados.
+## Prioridades vigentes
 
-A documentação detalhada está em `governance/SOURCES.md`.
+A sequência é incremental e dirigida por evidência:
 
-## Aquisição direta Siconfi
+1. Fechar a revisão da branch unificada, eliminando contradições e duplicações documentais sem apagar relatórios auditáveis.
+2. Rodar os gates existentes de integração e prévia isolada; verificar os achados de revisão de código antes de considerar a candidata pronta.
+3. Validar o corte público autorizado do Transferegov e os elementos cadastrais RMRP, preservando a separação de snapshots, agregados e transações.
+4. Classificar passivos DCA e vazios Siconfi; adaptar estratégia para demonstrativos simplificados/MSC quando consultas convencionais não resolvem lacunas.
+5. Homologar TCESP 2026 e completar inventário TCM-SP; resolver inconclusivos SIAFEM e localização/natureza de capital antes de indicadores de investimentos.
+6. Só depois de QA, revisão e release formal avaliar atualização produtiva. O estado da produção deve ser atualizado com URL, tag, run, artefato, hashes e resultado remoto.
+7. UX prioritária: permitir consultar programas e ações TCESP por nome ou código municipal e pelos universos territoriais RA, RG, RM e AU, reutilizando o seletor já existente e preservando a distinção entre códigos municipais.
 
-O repositório já possui aquisição direta para DCA e clientes para demonstrativos legais. A expansão estadual deve usar essa rota preferencialmente a planilhas intermediárias quando houver equivalência semântica validada.
+Para cada nova tarefa, registrar: fonte/artefato e hash; transformação; grão; cobertura e ausências; QA; status (`produção`, `prévia`, `staging` ou `pendente`); branch/PR; próximo gate. Não abrir uma frente de reimplementação sem demonstrar que a função atual falha ou que um requisito novo a exige.
 
-O smoke estadual DCA valida:
+## Navegação documental
 
-- lista de 645 municípios;
-- anexos I-C, I-D e I-E;
-- armazenamento de artefatos brutos;
-- normalização;
-- hashes;
-- manifestos;
-- retries para falhas transitórias.
+- [Plano de trabalho: atualização da produção, calendário e UX](governance/PLANO_TRABALHO_PRODUCAO_CALENDARIO_UX_2026_11_30.md) — sequência, dependências e critérios de conclusão.
+- [Frentes e integração atualizadas em 27/11](governance/WORKSTREAMS_AND_INTEGRATION_2026_11_27.md) — quadro operacional da branch.
+- [Inventário geral](governance/INVENTORY.md) — inventário amplo com registros históricos; conferir datas antes de tratá-los como estado atual.
+- [Fontes e prioridade de aquisição](governance/SOURCES.md).
+- [Arquitetura](governance/ARCHITECTURE.md), [metodologia](governance/METHODOLOGY.md), [modelo de dados](governance/DATA_MODEL.md) e [documentação](governance/DOCUMENTATION_ARCHITECTURE.md).
+- [Plano de recuperação de passivos SP645](governance/PLANO_RECUPERACAO_PASSIVOS_SP645.md) e [calendário recorrente](governance/CALENDARIO_ATUALIZACAO_FONTES_SP645.md).
+- [RMRP: acervo e auditoria de elegibilidade de publicação](governance/INV_RMRP_AUDITORIA_ELEGIBILIDADE_PUBLICACAO_2026_11_23.md).
 
-Também existe crosscheck direto entre Siconfi e o baseline publicado para municípios sentinela.
+## Histórico
 
-## Snapshot privado estadual
-
-O piloto estadual atual está em objeto privado versionado no R2. O GitHub conserva apenas contrato, manifesto, hashes, código e testes.
-
-Escopo validado:
-
-- 645 municípios;
-- 2020–2023;
-- 2.580 município-ano;
-- receita corrente;
-- receita tributária;
-- IPTU;
-- ITBI;
-- ISS;
-- 12.900 observações;
-- 12.900 registros de proveniência.
-
-Despesas, população fixa de 2024, RREO, RGF e CAPAG são deliberadamente excluídos desse piloto por incompatibilidade ou ausência de contrato estadual aprovado.
-
-## Documentação canônica
-
-Para retomar o projeto em nova conversa ou ambiente, consultar nesta ordem:
-
-1. `governance/PROJECT_STATE.md` — estado operacional e próximo gate;
-2. `governance/INVENTORY.md` — inventário do que existe e do que é legado;
-3. `governance/ARCHITECTURE.md` — arquitetura vigente;
-4. `governance/METHODOLOGY.md` — princípios metodológicos;
-5. `governance/DATA_MODEL.md` — modelo de dados e proveniência;
-6. `governance/EXPANSAO_SP_645.md` — expansão estadual;
-7. `governance/QA_CHECKLIST.md` — gates de promoção;
-8. `CHANGELOG.md` — histórico de versões.
-
-## Estrutura principal
-
-```text
-governance/          documentação, decisões e QA
-pipeline/
-  acquire/           aquisição das fontes
-  ingest/            ingestão para o núcleo
-  normalize/         normalização
-  accounting/        regras contábeis
-  harmonization/     harmonização temporal
-  aggregations/      agregações
-  indicators/        indicadores
-  build/             SQLite, JSON e site
-data/
-  schema/            migrations
-  catalogs/          catálogos e contratos
-  mappings/          mappings de fontes
-  snapshots/         manifestos versionados
-app/                 frontend estático
-deployment/          publicação e acesso a snapshots privados
-tests/               regressão, metodologia, dados e frontend
-reference/           material legado e de referência
-```
-
-## Publicação
-
-Produção:
-
-`https://finbra-tic-tim-referencia.pages.dev`
-
-Preview estável:
-
-`https://preview.finbra-tic-tim-referencia.pages.dev`
-
-O deployment é separado do rebuild dos dados. Alterações de interface podem ser promovidas sem reconstruir a base; atualizações de dados exigem pipeline, QA, hash e nova versão de dados.
-
-## Próximo gate
-
-A infraestrutura estadual, multiuniverso e a API editorial v1 estão em produção. O próximo ciclo é editorial: validar os templates de publicação com um caderno-piloto, congelar regras de narrativa e preparar a primeira Edição de Referência dos 11 universos.
-
-A fila administrativa está limpa em 2026-10-09: zero issues abertas e zero pull requests abertos. As pendências operacionais estão consolidadas em `governance/PENDING_TASKS.md`.
+Os registros abaixo são preservados para rastreabilidade. Datas, runs, contagens e decisões históricas neles registrados não substituem o estado canônico acima; conferir sempre a data e o relatório operacional mais recente.
 
 ## Legado
 

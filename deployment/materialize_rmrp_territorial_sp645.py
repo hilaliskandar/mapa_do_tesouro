@@ -101,7 +101,7 @@ def main():
             raise ValueError("Cabeçalho estadual inesperado; recusa injeção de navegação")
         link = '<p class="muted"><a href="./territorio-rmrp-validado.html">Municípios e sub-regiões da RMRP — cadastro territorial</a></p>'
         if link not in home_html:
-            home.write_text(home_html.replace(needle, link + "\\n" + needle, 1), encoding="utf-8")
+            home.write_text(home_html.replace(needle, link + "\n" + needle, 1), encoding="utf-8")
         result = check(lambda rel: (root / rel).read_bytes(), require_nav=True)
     else:
         base = args.url.rstrip("/")

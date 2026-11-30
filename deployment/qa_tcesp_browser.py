@@ -36,13 +36,20 @@ with Server(("127.0.0.1",0),Handler) as server:
   events.append("clear_filter")
   page.locator("#municipio").fill("352590")
   page.locator("#consultar").click()
-  assert "código IBGE válido" in page.locator("#status").inner_text()
+  assert "nome exato ou código IBGE" in page.locator("#status").inner_text()
   events.append("invalid_ibge_rejected")
-  page.locator("#municipio").fill("3525904")
+  page.locator("#municipio").fill("Jundiaí")
   page.locator("#consultar").click()
   page.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
   assert page.locator("#resultado tr").count()>0
-  events.append("recover_after_invalid")
+  events.append("municipality_name_lookup")
+  regional=page.locator('#universo option[value^="AU_"]').first
+  if regional.count():
+   page.locator("#universo").select_option(regional.get_attribute("value"))
+   page.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
+   assert page.locator("#resultado tr").count()>0
+   assert page.locator("#resultado td").first.inner_text().find("(")>0
+   events.append("regional_universe_lookup")
   assert not errors,errors
   browser.close()
  server.shutdown()

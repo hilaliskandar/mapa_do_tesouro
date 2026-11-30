@@ -15,8 +15,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_R2_BUCKET: financas-municipais-sp-canonico
       CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
-      PREVIEW_ALIAS: sp645-tcesp-qa-20261026
+      PREVIEW_ALIAS: sp645-tcesp-qa-20261130
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,18 +29,23 @@ jobs:
       - name: Reuse validated SP645 statewide site
         run: |
           set -euo pipefail
-          gh run download 40317752109 --repo "$GITHUB_REPOSITORY" --name sp645-private-site-40317752109 --dir build/site-archive
-          test -f build/site-archive/site-sp645/data/api/v2/manifest.json
-          python3 deployment/qa_api_v2.py --site build/site-archive/site-sp645
-          python3 deployment/qa_sp645_pages.py --site build/site-archive/site-sp645
-          sha256sum build/site-archive/site-sp645/data/api/v2/manifest.json > build/v2-prior.sha
+          gh run download 45591975254 --repo "$GITHUB_REPOSITORY" --name sp645-v060-integrated-candidate --dir build/site-archive
+          test -f build/site-archive/data/api/v2/manifest.json
+          python3 deployment/qa_api_v2.py --site build/site-archive
+          python3 deployment/qa_sp645_pages.py --site build/site-archive
+          sha256sum build/site-archive/data/api/v2/manifest.json > build/v2-prior.sha
       - name: Retrieve audited TCESP investment datasets
         run: |
           set -euo pipefail
           for year in 2023 2024 2025; do
             mkdir -p "build/sources/$year"
-            if [ "$year" = 2025 ]; then id=40262193781; else id=40263996213; fi
-            gh run download "$id" --repo "$GITHUB_REPOSITORY" --name "tcesp-despesas-$year-integral-qa" --dir "build/sources/$year"
+            if [ "$year" = 2025 ]; then source_run=40262193781; else source_run=40263996213; fi
+            prefix="tcesp/estadual/despesas/$year/run_$source_run"
+            for file in qa.json investimentos_grupo44_por_municipio_mes_estagio.csv investimentos_grupo44_por_programa.csv investimentos_grupo44_por_acao.csv; do
+              key="$prefix/$file"
+              sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8"))["objects"][sys.argv[2]])' data/catalogs/tcesp_investimentos_r2_2023_2025.json "$key")"
+              python3 deployment/download_r2_source.py --object-key "$key" --output "build/sources/$year/$file" --expected-sha256 "$sha"
+            done
           done
       - name: Rebuild segregated TCESP SQLite
         run: |
@@ -59,11 +65,14 @@ jobs:
           done
       - name: Export, audit and stage complementary API
         run: |
-          python3 pipeline/build/export_tcesp_investimentos_api_v2.py --database build/tcesp.sqlite --output build/tcesp-preview
-          python3 deployment/stage_tcesp_api_v2.py --preview build/tcesp-preview --site build/site-archive/site-sp645 --enable-tcesp
-          diff build/v2-prior.sha <(sha256sum build/site-archive/site-sp645/data/api/v2/manifest.json)
-          python3 deployment/qa_api_v2.py --site build/site-archive/site-sp645
-          python3 deployment/qa_tcesp_http_staging.py --site build/site-archive/site-sp645 --report build/tcesp-http.json
+          python3 pipeline/build/export_tcesp_investimentos_api_v2.py --database build/tcesp.sqlite --output build/tcesp-preview --site-root build/site-archive
+          python3 deployment/qa_tcesp_api_v2_preview.py --site build/tcesp-preview --report build/tcesp-preview-qa.json --require-universes
+          python3 deployment/stage_tcesp_api_v2.py --preview build/tcesp-preview --site build/site-archive --enable-tcesp --replace-existing-preview
+          diff build/v2-prior.sha <(sha256sum build/site-archive/data/api/v2/manifest.json)
+          python3 deployment/qa_api_v2.py --site build/site-archive
+          python3 deployment/qa_sp645_pages.py --site build/site-archive
+          python3 deployment/qa_tcesp_api_v2_preview.py --site build/site-archive --report build/site-tcesp-qa.json --require-universes
+          python3 deployment/qa_tcesp_http_staging.py --site build/site-archive --report build/tcesp-http.json
         shell: bash
       - name: Validate isolated deployment settings
         run: |
@@ -74,9 +83,10 @@ jobs:
           test "$PREVIEW_ALIAS" != preview
           test "$PREVIEW_ALIAS" != sp645-candidate
           test "$PREVIEW_ALIAS" != sp645-v2-qa-20261026
+          test "$PREVIEW_ALIAS" != sp645-tcesp-qa-20261026
       - name: Deploy integrated isolated preview
         run: |
-          npx --yes wrangler@4.148.0 pages deploy build/site-archive/site-sp645 \
+          npx --yes wrangler@4.148.0 pages deploy build/site-archive \
             --project-name="$CLOUDFLARE_PAGES_PROJECT" \
             --branch="$PREVIEW_ALIAS" \
             --commit-hash="${{ github.sha }}" \
@@ -91,12 +101,24 @@ jobs:
           python3 - <<'PY'
           import os,urllib.request,json
           b='https://'+os.environ['PREVIEW_ALIAS']+'.'+os.environ['CLOUDFLARE_PAGES_PROJECT']+'.pages.dev'
-          paths=['/data/api/v2/tcesp/manifest.json','/data/api/v2/tcesp/2023/municipios.json','/data/api/v2/tcesp/2024/municipios.json','/data/api/v2/tcesp/2025/municipios.json','/data/api/v2/tcesp/2025/municipios/3525904.json']
+          paths=['/data/api/v2/tcesp/manifest.json','/data/api/v2/tcesp/2023/municipios.json','/data/api/v2/tcesp/2024/municipios.json','/data/api/v2/tcesp/2025/municipios.json','/data/api/v2/tcesp/2025/municipios/3525904.json','/data/api/v2/tcesp/2025/universes.json']
           for p in paths:
            with urllib.request.urlopen(b+p,timeout=40) as r:
             assert r.status==200 and 'json' in r.headers.get('Content-Type','').lower(),(p,r.status,r.headers.get('Content-Type'))
             obj=json.load(r);assert obj
+            if p.endswith('/universes.json'):
+             assert all(any(x.get('tipo')==kind for x in obj['universes']) for kind in ['regiao_administrativa','regiao_governo','regiao_metropolitana','aglomeracao_urbana'])
             print(p,'ok')
+          with urllib.request.urlopen(b+'/data/api/v2/tcesp/2025/universes.json',timeout=40) as r: index=json.load(r)
+          by_type={x.get('tipo'):x for x in index['universes']}
+          for kind in ['regiao_administrativa','regiao_governo','regiao_metropolitana','aglomeracao_urbana']:
+           assert kind in by_type,kind
+           uid=by_type[kind]['universo_id']
+           with urllib.request.urlopen(b+f'/data/api/v2/tcesp/2025/universes/{uid}.json',timeout=40) as r:
+            data=json.load(r)
+            assert data['universe']['universo_id']==uid and data['programas'] and data['acoes']
+            assert all(x.get('municipio') and x.get('codigo_ibge') for x in data['programas'])
+            print('territorial',kind,uid,'ok')
           for p in ['/tcesp-investimentos.html','/tcesp-investimentos.js']:
            with urllib.request.urlopen(b+p,timeout=40) as r:assert r.status==200
           PY

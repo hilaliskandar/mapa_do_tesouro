@@ -21,6 +21,10 @@ scope:
     enabled_sources: 0
     automatic_publication: false
 evidence:
+  current_pr_head:
+    commit: f8c2dfea50d1dbecbc315078da439199dcb8c9a0
+    core_ci_run: 46426445397
+    federal_smoke_run: 46426445608
   preview:
     workflow_run: 46418371514
     artifact_id: 15378291891
@@ -36,10 +40,10 @@ evidence:
     planned_operations: 966
     dispatch_count: 0
 release_gates:
-  production_workflow_tcesp_rebuild_and_qa: pending_ci
+  production_workflow_contract_ci: passed
   review_and_merge: pending
   release_created_from_main: pending
-  production_deploy: pending
+  production_build_and_remote_qa: pending_manual_release
 deployment:
   production_promoted: false
   production_requires_manual_statewide_workflow: true

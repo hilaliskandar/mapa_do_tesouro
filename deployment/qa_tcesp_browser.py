@@ -36,14 +36,40 @@ with Server(("127.0.0.1",0),Handler) as server:
   events.append("clear_filter")
   page.locator("#municipio").fill("352590")
   page.locator("#consultar").click()
-  assert "código IBGE válido" in page.locator("#status").inner_text()
+  assert "nome exato ou código IBGE" in page.locator("#status").inner_text()
   events.append("invalid_ibge_rejected")
+  page.locator("#municipio").fill("Jundiaí")
+  page.locator("#consultar").click()
+  page.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
+  assert page.locator("#resultado tr").count()>0
+  events.append("municipality_name_lookup")
   page.locator("#municipio").fill("3525904")
   page.locator("#consultar").click()
   page.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
   assert page.locator("#resultado tr").count()>0
-  events.append("recover_after_invalid")
+  events.append("municipality_ibge_lookup")
+  for prefix in ("RA_","RG_","RM_","AU_"):
+   regional=page.locator(f'#universo option[value^="{prefix}"]').first
+   assert regional.count()>0,prefix
+   page.locator("#universo").select_option(regional.get_attribute("value"))
+   page.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
+   assert page.locator("#resultado tr").count()>0
+   assert page.locator("#resultado td").first.inner_text().find("(")>0
+   events.append(f"regional_{prefix.rstrip('_').lower()}_lookup")
   assert not errors,errors
+  mobile=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+  mobile.on("pageerror",lambda err:errors.append(str(err)))
+  mobile.goto(url,wait_until="networkidle")
+  mobile.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
+  mobile.locator("#municipio").fill("Jundiaí")
+  mobile.locator("#consultar").click()
+  mobile.locator("#status").get_by_text("Consulta concluída.").wait_for(timeout=30000)
+  assert mobile.locator("#resultado tr").count()>0
+  assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+  mobile.screenshot(path=str(a.report.parent / "tcesp-mobile.png"),full_page=True)
+  events.append("mobile_name_lookup_no_page_overflow")
+  assert not errors,errors
+  mobile.close()
   browser.close()
  server.shutdown()
 report={"status":"pass","tests":events,"js_errors":[],"browser":"chromium_headless"}

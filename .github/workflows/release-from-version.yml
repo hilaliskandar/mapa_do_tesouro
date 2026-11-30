@@ -21,7 +21,15 @@ jobs:
       - name: Read version
         id: version
         shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
+          CHANGED="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA")"
+          if ! grep -Fxq "VERSION" <<< "$CHANGED"; then
+            echo "No VERSION change in this push; release creation is skipped."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           VERSION="$(tr -d '[:space:]' < VERSION)"
           test -n "$VERSION"
           SAFE_VERSION="${VERSION//./_}"
@@ -39,12 +47,22 @@ jobs:
           fi
 
           test -f "$MANIFEST"
+          STATUS="$(sed -n 's/^status:[[:space:]]*//p' "$MANIFEST")"
+          case "$STATUS" in
+            approved|approved_for_release) ;;
+            *)
+              echo "Release manifest status '$STATUS' is not authorized; no GitHub release will be created."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "notes=$RELEASE_NOTES" >> "$GITHUB_OUTPUT"
           echo "manifest=$MANIFEST" >> "$GITHUB_OUTPUT"
 
       - name: Create release if absent
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}

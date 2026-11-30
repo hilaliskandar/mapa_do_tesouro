@@ -135,9 +135,84 @@ jobs:
             --site-output build/site-sp645 \
             --geojson inputs/geojs-35-mun.json
 
+      - name: Rebuild audited TCESP data from permanent R2 snapshot
+        run: |
+          python deployment/rebuild_tcesp_r2.py --core-db build/sp645_production.sqlite
+          python pipeline/build/export_tcesp_investimentos_api_v2.py \
+            --database build/tcesp_r2/tcesp.sqlite \
+            --output build/tcesp-preview \
+            --site-root build/site-sp645
+          python deployment/qa_tcesp_api_v2_preview.py \
+            --site build/tcesp-preview \
+            --report build/qa-tcesp-export.json \
+            --require-universes
+          python deployment/stage_tcesp_api_v2.py \
+            --preview build/tcesp-preview \
+            --site build/site-sp645 \
+            --enable-tcesp
+          python deployment/qa_tcesp_api_v2_preview.py \
+            --site build/site-sp645 \
+            --report build/qa-tcesp-staged.json \
+            --require-universes
+          python deployment/qa_tcesp_http_staging.py \
+            --site build/site-sp645 \
+            --report build/qa-tcesp-http.json
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python deployment/qa_tcesp_browser.py \
+            --site build/site-sp645 \
+            --report build/qa-tcesp-browser.json
+
       - name: Include approved RMRP territorial catalog only when explicitly enabled
         if: ${{ inputs.include_rmrp_territory }}
         run: python deployment/materialize_rmrp_territorial_sp645.py --site build/site-sp645
+
+      - name: Build public Transferegov aggregates by proponent, year, and stage
+        run: |
+          python deployment/download_r2_source.py \
+            --object-key 'sp_645/federal/transferegov/financial/staging/run_46006854691/d7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc.tar.gz' \
+            --expected-sha256 'd7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc' \
+            --output build/transferegov-financial-staging.tar.gz
+          python -m pipeline.build.export_sp645_transferegov_financial \
+            --archive build/transferegov-financial-staging.tar.gz \
+            --geo governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv \
+            --output build/site-sp645/data/transferegov/financial_sp645.json \
+            --expected-sha256 'd7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc'
+
+      - name: Authorize only the QA-approved TCESP release metadata
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_QA_RUN: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path("build/site-sp645")
+          manifest_path = root / "data/api/v2/tcesp/manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["status"] == "preview_not_published"
+          assert [item["exercicio"] for item in manifest["exercises"]] == [2023, 2024, 2025]
+          manifest["status"] = "approved_for_release"
+          manifest["publication_authorized"] = True
+          manifest["publication_qa"] = f"approved_for_{os.environ['RELEASE_TAG']}"
+          manifest["release_qa_run"] = int(os.environ["RELEASE_QA_RUN"])
+          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          for filename, old, new in (
+              ("index.html", "TCESP (prévia)", "TCESP"),
+              ("tcesp-investimentos.html", "Investimentos municipais TCESP — prévia", "Investimentos municipais TCESP"),
+              ("tcesp-investimentos.html", "Consulta experimental", "Consulta complementar"),
+          ):
+              path = root / filename
+              content = path.read_text(encoding="utf-8")
+              if old not in content:
+                  raise SystemExit(f"Expected preview label not found in {filename}: {old}")
+              path.write_text(content.replace(old, new, 1), encoding="utf-8")
+          PY
+
+      - name: Validate complete SP645 and TCESP production candidate
+        run: |
+          python deployment/qa_sp645_pages.py --site build/site-sp645
+          python deployment/qa_api_v2.py --site build/site-sp645
+          python deployment/qa_tcesp_http_staging.py --site build/site-sp645 --report build/qa-tcesp-http-approved.json
 
       - name: Validate SP645 production candidate locally
         run: python deployment/qa_sp645_pages.py --site build/site-sp645
@@ -166,6 +241,62 @@ jobs:
         run: |
           python deployment/qa_sp645_pages.py \
             --url "https://$CLOUDFLARE_PAGES_PROJECT.pages.dev"
+
+      - name: Validate published TCESP APIs remotely
+        env:
+          SITE_URL: https://${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          base = os.environ["SITE_URL"].rstrip("/")
+          headers = {"User-Agent": "sp645-tcesp-production-qa/1", "Accept": "application/json"}
+          def get(path):
+              for attempt in range(4):
+                  try:
+                      request = urllib.request.Request(base + path, headers=headers)
+                      with urllib.request.urlopen(request, timeout=45) as response:
+                          assert response.status == 200, (path, response.status)
+                          assert "json" in response.headers.get("Content-Type", "").lower(), path
+                          return json.load(response)
+                  except urllib.error.HTTPError as error:
+                      if error.code not in (403, 429, 502, 503) or attempt == 3:
+                          raise
+                      time.sleep(3 * (attempt + 1))
+              raise AssertionError(path)
+          manifest = get("/data/api/v2/tcesp/manifest.json")
+          assert manifest["status"] == "approved_for_release"
+          assert manifest["publication_authorized"] is True
+          for year in (2023, 2024, 2025):
+              summary = get(f"/data/api/v2/tcesp/{year}/municipios.json")
+              detail = get(f"/data/api/v2/tcesp/{year}/municipios/3525904.json")
+              assert "rows" in summary and detail["codigo_ibge"] == "3525904"
+              assert "programas" in detail and "acoes" in detail
+              index = get(f"/data/api/v2/tcesp/{year}/universes.json")
+              kinds = {item["tipo"] for item in index["universes"]}
+              assert {"regiao_administrativa", "regiao_governo", "regiao_metropolitana", "aglomeracao_urbana"} <= kinds
+              for item in index["universes"]:
+                  if item["tipo"] not in {"regiao_administrativa", "regiao_governo", "regiao_metropolitana", "aglomeracao_urbana"}:
+                      continue
+                  package = get(f"/data/api/v2/tcesp/{year}/universes/{item['universo_id']}.json")
+                  assert package["universe"]["universo_id"] == item["universo_id"]
+                  assert "programas" in package and "acoes" in package
+                  assert all(row.get("municipio") and row.get("codigo_ibge") for row in package["programas"])
+          for path in ("/tcesp-investimentos.html", "/tcesp-investimentos.js"):
+              request = urllib.request.Request(base + path, headers=headers)
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  assert response.status == 200
+                  body = response.read().decode("utf-8", errors="replace")
+                  if path.endswith(".html"):
+                      assert "Consulta complementar" in body
+                      assert "prévia" not in body.lower()
+          request = urllib.request.Request(base + "/", headers={"User-Agent": "sp645-tcesp-production-qa/1"})
+          with urllib.request.urlopen(request, timeout=45) as response:
+              assert response.status == 200
+              home = response.read().decode("utf-8", errors="replace")
+              assert 'href="./tcesp-investimentos.html"' in home
+              assert "TCESP (prévia)" not in home
+          print("TCESP production APIs and territorial packages passed remote QA")
+          PY
 
       - name: Validate RMRP territorial catalog in production
         if: ${{ inputs.include_rmrp_territory }}

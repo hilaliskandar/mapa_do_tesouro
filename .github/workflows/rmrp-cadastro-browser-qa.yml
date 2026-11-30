@@ -2,6 +2,12 @@ name: RMRP Cadastro Browser QA
 
 on:
   workflow_dispatch:
+    inputs:
+      alias:
+        description: "Alias isolado da prévia SP645"
+        required: true
+        default: "sp645-rmrp-release"
+        type: string
 
 permissions:
   contents: read
@@ -12,6 +18,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Validate isolated Pages alias
+        shell: bash
+        env:
+          DEPLOY_ALIAS: ${{ inputs.alias }}
+        run: |
+          if [[ ! "$DEPLOY_ALIAS" =~ ^sp645-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "Preview alias must use the isolated sp645-<name> pattern."
+            exit 1
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -21,5 +36,5 @@ jobs:
           npx playwright install chromium --with-deps
       - name: Verify RMRP candidate desktop and mobile
         env:
-          RMRP_PREVIEW_URL: https://sp645-rmrp-release.finbra-tic-tim-referencia.pages.dev
+          RMRP_PREVIEW_URL: https://${{ inputs.alias }}.finbra-tic-tim-referencia.pages.dev
         run: node deployment/qa_rmrp_territory_browser.cjs

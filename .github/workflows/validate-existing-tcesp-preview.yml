@@ -2,7 +2,9 @@ name: Validate integrated TCESP preview immutable URL without redeploy
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/validate-existing-tcesp-preview.yml']
+    paths:
+      - '.github/workflows/validate-existing-tcesp-preview.yml'
+      - 'deployment/qa_sp645_pages.py'
   workflow_dispatch:
     inputs:
       alias:

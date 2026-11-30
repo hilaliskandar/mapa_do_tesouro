@@ -1,3 +1,5 @@
+import pytest
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,3 +87,16 @@ def test_integrated_preview_rebuilds_approved_transferegov_payload_before_qa():
     assert "deployment/qa_tcesp_browser.py --site build/site-archive" in workflow
     assert "User-Agent':'sp645-tcesp-qa/1" in workflow
     assert "time.sleep(3*(attempt+1))" in workflow
+
+
+def test_sp645_qa_contract_covers_statewide_ra_rg_catalog():
+    from deployment.qa_sp645_pages import EXPECTED_UNIVERSES, _validate_universe_catalog
+
+    assert len(EXPECTED_UNIVERSES) == 72
+    catalog = [
+        {"universo_id": key, "municipality_count": count, "default": key == "SP_645"}
+        for key, count in EXPECTED_UNIVERSES.items()
+    ]
+    _validate_universe_catalog(catalog)
+    with pytest.raises(SystemExit, match="universes="):
+        _validate_universe_catalog(catalog[:-1])

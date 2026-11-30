@@ -28,3 +28,28 @@ def test_legacy_production_workflow_remains_separate():
     )
     assert "materialize_preview.py" in legacy
     assert "build_sp645_private_site" in statewide
+
+
+def test_v070_release_contract_has_gate_marker_and_statewide_manifest():
+    notes = (ROOT / "governance" / "RELEASE_NOTES_V0_7_0.md").read_text(encoding="utf-8")
+    manifest = (ROOT / "data" / "catalogs" / "release_v0_7_0.yml").read_text(encoding="utf-8")
+    assert "release_universe: SP_645" in notes
+    assert "release_universe: SP_645" in manifest
+    assert "production_promoted: false" in manifest
+    assert "source_snapshot_sha256: d7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc" in manifest
+
+
+def test_production_workflow_rebuilds_and_validates_tcesp_before_deploy():
+    workflow = (ROOT / ".github" / "workflows" / "pages-sp645-production.yml").read_text(
+        encoding="utf-8"
+    )
+    rebuild = workflow.index("deployment/rebuild_tcesp_r2.py --core-db build/sp645_production.sqlite")
+    export = workflow.index("pipeline/build/export_tcesp_investimentos_api_v2.py")
+    stage = workflow.index("deployment/stage_tcesp_api_v2.py")
+    browser_qa = workflow.index("deployment/qa_tcesp_browser.py")
+    approve = workflow.index("Authorize only the QA-approved TCESP release metadata")
+    deploy = workflow.index("Deploy SP645 production")
+    remote_qa = workflow.index("Validate published TCESP APIs remotely")
+    assert rebuild < export < stage < browser_qa < approve < deploy < remote_qa
+    assert "include_rmrp_territory:\n" in workflow
+    assert "default: false" in workflow

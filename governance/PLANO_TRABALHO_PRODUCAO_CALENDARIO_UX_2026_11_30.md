@@ -9,7 +9,7 @@
 
 | Frente | Ponto de partida | Resultado pretendido | Dependência principal |
 |---|---|---|---|
-| 1. Atualizar a plataforma publicada | Produção documentada como v0.6.0; CI e prévia integrada v0.7.0 aprovados | Release incremental v0.7.0, com apenas os dados e funções que passarem homologação | Revisar o escopo do PR #235 e concluir o gate formal de produção após decisão sobre o corte |
+| 1. Atualizar a plataforma publicada | Produção documentada como v0.6.0; prévia integrada v0.7.0 aprovada; workflow de produção ampliado para montar TCESP | Release incremental v0.7.0, com dados e funções reproduzidos e aprovados no fluxo produtivo | CI da correção de promoção, revisão do PR #235, merge à linha de release e gate formal de produção |
 | 2. Implantar o calendário | Catálogo v0.2 com 18 fontes, todas desabilitadas; dry-run remoto validado | Agendamento controlado para fontes prontas, com persistência, idempotência, evidência e publicação separada | Piloto de aquisição em staging e persistência durável do ledger antes de habilitar agenda |
 | 3. Melhorar UX | Interface estática existente; P0 de busca TCESP e seleção territorial implementada e validada em desktop/móvel | Tornar também as jornadas fiscais e de cobertura mais claras sem redesign amplo | Usar a prévia aprovada como baseline; priorizar P1/P2 a partir dos achados de uso |
 
@@ -41,11 +41,11 @@ Publicar a próxima versão estável somente depois de provar que a integração
 | Ordem | Ação | Evidência para avançar |
 |---:|---|---|
 | 1 | Fechar revisão da branch e delimitar diff da release | PR com lista explícita de arquivos, dados e funções incluídos; nenhum snapshot rebaixado ou reprocessado sem motivo. |
-| 2 | Corrigir os três achados da candidata: validar o alias para impedir `main`; fazer o QA de navegador seguir o alias do dispatch; corrigir a inserção literal `\\n` no HTML | Revisão do código e regressões específicas; workflow de preview não pode apontar para o alias de produção. |
+| 2 | Concluído: validar o alias de prévia, fazer o QA de navegador seguir o alias do dispatch e corrigir a quebra de linha literal do materializador RMRP | Regressões específicas; workflow de preview não aponta para o alias de produção. |
 | 3 | Rodar CI e workflow de prévia isolada existente a partir do artefato fiscal aprovado | Build concluído, aliases de prévia isolados, relatório de artefato, QA de dados/API e navegador desktop/mobile. |
 | 4 | Examinar o site candidato em tarefas centrais | Seleção de universo/município/ano/indicador, consulta de cobertura, comparação, mapa, documentação e novo agregado Transferegov sem erro ou ambiguidade. |
 | 5 | Confirmar integridade do corte | Hash do snapshot de entrada; schema e cobertura municipal; agregados conciliados ao QA de origem; nenhuma coluna ou registro individual vedado na saída pública. |
-| 6 | Preparar release formal e executar o workflow de produção | Tag `v0.7.0`, notas de release, manifesto/hashes e versão; execução explícita de `pages-sp645-production.yml`; QA remoto do domínio produtivo e evidência de rollback. |
+| 6 | Preparar release formal e executar o workflow de produção | Tag `v0.7.0`, notas com `release_universe: SP_645`, manifesto, versão; execução explícita de `pages-sp645-production.yml`; QA remoto do domínio produtivo e evidência de rollback. |
 | 7 | Atualizar estado canônico | README e relatório de integração com URL, tag, commit, run, artefato, hashes, resultado remoto e limites remanescentes. |
 
 ### Critério de conclusão
@@ -159,6 +159,8 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 - **Estado atual da prévia:** run [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514) concluído com sucesso no alias `sp645-tcesp-qa-20261130`. Foram verificados 1.932 arquivos municipais e 207 pacotes territoriais; a API fiscal preservou os invariantes; Chromium aprovou nome, IBGE7, RA/RG/RM/AU, ações, mudança de ano e viewport móvel, sem erros JS ou overflow; os endpoints remotos TCESP passaram. Evidência arquivada no artifact `sp645-tcesp-integrated-preview-evidence`, ID `15378291891`, com retenção até 28/02/2027.
 - **Integração com PR:** PR #235 está aberto em rascunho, com 52 arquivos. O código e workflow foram enviados ao head remoto após alinhamento seguro à base e confirmação do usuário; Core CI e smoke federal estão verdes no commit que gerou a prévia. A produção não foi modificada.
 - **Estado de publicação:** a prévia isolada foi publicada e validada; a release v0.7.0 ainda não foi promovida. A produção continua identificada como v0.6.0 até revisão do PR e execução do fluxo formal de produção.
+- **Gate adicional identificado na revisão de promoção:** o workflow produtivo anterior reconstruía a base fiscal e o agregado Transferegov, mas não reconstruía nem incluía a API TCESP validada na prévia. A correção usa o catálogo de 15 objetos R2 com SHA-256, reconstrói o SQLite segregado, revalida 644 municípios nos exercícios 2023–2025, verifica pacotes RA/RG/RM/AU e testa navegador antes do deploy; os metadados só passam a `approved_for_release` depois do QA local. A etapa remota volta a verificar a API e os pacotes territoriais.
+- **Metadados formais:** identificados também a ausência de `data/catalogs/release_v0_7_0.yml` e da linha literal `release_universe: SP_645` nas notas v0.7.0; ambos foram preparados para destravar a criação formal da release. A promoção ainda depende do novo CI, da revisão/merge à linha de release e do acionamento manual do workflow produtivo.
 
 ## Documentos-base
 

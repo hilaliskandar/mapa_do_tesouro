@@ -1,5 +1,7 @@
 # Release candidate v0.7.0 — Finanças Municipais SP
 
+release_universe: SP_645
+
 **Status:** candidata em branch de integração; ainda sem publicação.  
 **Base funcional:** produção documentada `v0.6.0`.  
 **Quadro de integração:** [`WORKSTREAMS_AND_INTEGRATION_2026_11_27.md`](WORKSTREAMS_AND_INTEGRATION_2026_11_27.md).

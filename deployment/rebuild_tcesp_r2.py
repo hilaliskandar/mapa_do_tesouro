@@ -1,5 +1,16 @@
 """Reconstruct TCESP investment aggregates from pinned R2 objects; never modify core SQLite."""
 import json, pathlib, subprocess, sys, sqlite3
+import argparse
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--core-db",
+    type=pathlib.Path,
+    default=pathlib.Path("build/sp645_candidate.sqlite"),
+    help="SP645 database used only to resolve the authoritative municipality names",
+)
+args = parser.parse_args()
+
 root=pathlib.Path("build/tcesp_r2")
 catalog=json.loads(pathlib.Path("data/catalogs/tcesp_investimentos_r2_2023_2025.json").read_text())
 assert len(catalog["objects"])==15
@@ -14,7 +25,7 @@ db=sqlite3.connect(database)
 for sql in sorted(pathlib.Path("data/schema").glob("[0-9][0-9][0-9]_*.sql")):db.executescript(sql.read_text(encoding="utf-8"))
 source_qa={y:json.loads((root/str(y)/"qa.json").read_text()) for y in (2023,2024,2025)}
 codes=set(source_qa[2023]["codes"])
-core=sqlite3.connect("file:build/sp645_candidate.sqlite?mode=ro",uri=True)
+core=sqlite3.connect(f"file:{args.core_db.resolve()}?mode=ro",uri=True)
 names=dict(core.execute("SELECT codigo_ibge,nome FROM municipio"))
 core.close()
 assert len(codes)==644 and set(names)-codes=={"3550308"}

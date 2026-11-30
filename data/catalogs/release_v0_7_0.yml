@@ -1,0 +1,46 @@
+version: 0.7.0
+date: 2026-11-30
+status: integration_candidate
+release_universe: SP_645
+scope:
+  sp645_fiscal_base: preserved_from_approved_v0_6_0
+  transferegov:
+    grain: municipality_proponent_year_stage
+    source_snapshot_sha256: d7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc
+    individual_transactions_published: false
+    stages_additive: false
+  tcesp:
+    exercises: [2023, 2024, 2025]
+    municipalities_with_data: 644
+    excluded_municipality: "3550308"
+    r2_catalog: data/catalogs/tcesp_investimentos_r2_2023_2025.json
+    api_namespace: /data/api/v2/tcesp
+    territorial_selection: [municipality_name, IBGE7, RA, RG, RM, AU]
+  refresh_calendar:
+    state: dry_run_only
+    enabled_sources: 0
+    automatic_publication: false
+evidence:
+  preview:
+    workflow_run: 46418371514
+    artifact_id: 15378291891
+    alias: sp645-tcesp-qa-20261130
+    url: https://sp645-tcesp-qa-20261130.finbra-tic-tim-referencia.pages.dev/
+    source_commit: 5c56541fb59333e1da2d2a9f4242c2cc412a1041
+    local_and_remote_qa: passed
+    municipal_detail_files: 1932
+    regional_packages: 207
+  refresh_calendar_dry_run:
+    workflow_run: 46416335193
+    source_days: 862
+    planned_operations: 966
+    dispatch_count: 0
+release_gates:
+  production_workflow_tcesp_rebuild_and_qa: pending_ci
+  review_and_merge: pending
+  release_created_from_main: pending
+  production_deploy: pending
+deployment:
+  production_promoted: false
+  production_requires_manual_statewide_workflow: true
+  rmrp_territory_default: false

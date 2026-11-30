@@ -53,3 +53,4 @@ def test_production_workflow_rebuilds_and_validates_tcesp_before_deploy():
     assert rebuild < export < stage < browser_qa < approve < deploy < remote_qa
     assert "include_rmrp_territory:\n" in workflow
     assert "default: false" in workflow
+    assert 'href="./tcesp-investimentos.html"' in workflow

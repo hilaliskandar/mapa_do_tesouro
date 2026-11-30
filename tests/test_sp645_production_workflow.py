@@ -60,6 +60,7 @@ def test_integration_candidate_manifest_cannot_create_automatic_release():
     workflow = (ROOT / ".github" / "workflows" / "release-from-version.yml").read_text(
         encoding="utf-8"
     )
+    assert "fetch-depth: 0" in workflow
     assert 'git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA"' in workflow
     assert 'grep -Fxq "VERSION"' in workflow
     assert "STATUS=\"$(sed -n 's/^status:[[:space:]]*//p' \"$MANIFEST\")\"" in workflow

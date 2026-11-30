@@ -1,0 +1,44 @@
+name: Source refresh calendar dry run
+on:
+  push:
+    branches: [integration/mapa-tesouro-unificado-20261127]
+    paths:
+      - '.github/workflows/source-refresh-calendar-dry-run.yml'
+      - 'data/catalogs/source_refresh_calendar.json'
+      - 'pipeline/refresh_calendar.py'
+      - 'pipeline/refresh_ledger.py'
+      - 'tests/test_refresh_calendar.py'
+      - 'tests/test_refresh_ledger.py'
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Início da simulação (AAAA-MM-DD)"
+        required: true
+        default: "2027-01-01"
+        type: string
+      end:
+        description: "Fim da simulação (AAAA-MM-DD)"
+        required: true
+        default: "2027-12-31"
+        type: string
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_refresh_calendar.py -v
+      - name: Generate dry-run plan
+        env:
+          PLAN_START: ${{ inputs.start || '2027-01-01' }}
+          PLAN_END: ${{ inputs.end || '2027-12-31' }}
+        run: python -m pipeline.refresh_calendar --start "$PLAN_START" --end "$PLAN_END" --output build/calendar/plan.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-refresh-calendar-dry-run
+          path: build/calendar/plan.json

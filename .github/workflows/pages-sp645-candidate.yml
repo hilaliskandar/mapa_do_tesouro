@@ -51,6 +51,16 @@ jobs:
           test -n "$CLOUDFLARE_PAGES_PROJECT" || { echo "Missing CLOUDFLARE_PAGES_PROJECT"; exit 1; }
           test -n "$CLOUDFLARE_R2_BUCKET" || { echo "Missing CLOUDFLARE_R2_BUCKET"; exit 1; }
 
+      - name: Validate isolated Pages alias
+        shell: bash
+        env:
+          DEPLOY_ALIAS: ${{ inputs.alias }}
+        run: |
+          if [[ ! "$DEPLOY_ALIAS" =~ ^sp645-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "Preview alias must use the isolated sp645-<name> pattern."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: |
           pip install -e . --no-deps
@@ -110,6 +120,9 @@ jobs:
             --site-output build/site-sp645 \
             --geojson inputs/geojs-35-mun.json
 
+      - name: Verify regional monetary conservation
+        run: python pipeline/qa/audit_ra_rg_conservation.py --database build/sp645_candidate.sqlite --output build/qa_ra_rg_conservation.json
+
       - name: Include strictly territorial RMRP catalog
         if: ${{ inputs.include_rmrp_territory }}
         run: python deployment/materialize_rmrp_territorial_sp645.py --site build/site-sp645
@@ -166,7 +179,7 @@ jobs:
       - name: Audit RMRP browser desktop and mobile
         if: ${{ inputs.include_rmrp_territory }}
         env:
-          RMRP_PREVIEW_URL: https://sp645-rmrp-release.finbra-tic-tim-referencia.pages.dev
+          RMRP_PREVIEW_URL: https://${{ inputs.alias }}.${{ vars.CLOUDFLARE_PAGES_PROJECT }}.pages.dev
         run: node deployment/qa_rmrp_territory_browser.cjs
 
       - name: Reject HTML fallback on external SP645 API v2 JSON

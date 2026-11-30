@@ -4,12 +4,20 @@ on:
     branches: [main]
     paths: ['.github/workflows/validate-existing-tcesp-preview.yml']
   workflow_dispatch:
+    inputs:
+      alias:
+        description: "Alias isolado de prévia a validar"
+        required: true
+        default: sp645-tcesp-qa-20261130
+        type: string
 permissions:
   contents: read
 jobs:
   remote:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PREVIEW_ALIAS: ${{ inputs.alias || 'sp645-tcesp-qa-20261130' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,13 +25,16 @@ jobs:
           python-version: '3.12'
       - name: Validate native fiscal SP645 API and page
         run: |
-          python3 deployment/qa_remote_sp645_v2_json.py --url https://sp645-tcesp-qa-20261026.finbra-tic-tim-referencia.pages.dev --report build/integrated-fiscal-v2.json
-          python3 deployment/qa_sp645_pages.py --url https://sp645-tcesp-qa-20261026.finbra-tic-tim-referencia.pages.dev
+          set -euo pipefail
+          [[ "$PREVIEW_ALIAS" =~ ^sp645-tcesp-qa-[0-9]{8}$ ]]
+          BASE="https://$PREVIEW_ALIAS.finbra-tic-tim-referencia.pages.dev"
+          python3 deployment/qa_remote_sp645_v2_json.py --url "$BASE" --report build/integrated-fiscal-v2.json
+          python3 deployment/qa_sp645_pages.py --url "$BASE"
       - name: Validate three exercises and individual TCESP payload content
         run: |
           python3 - <<'PY'
-          import json,urllib.request,urllib.error,pathlib,time
-          base='https://47141558.finbra-tic-tim-referencia.pages.dev'
+          import json,urllib.request,urllib.error,pathlib,time,os
+          base='https://'+os.environ['PREVIEW_ALIAS']+'.finbra-tic-tim-referencia.pages.dev'
           def get(path):
            for attempt in range(4):
             try:
@@ -45,6 +56,14 @@ jobs:
            assert len(detail['programas'])>0 and len(detail['acoes'])>0
            assert len({r['codigo_ibge'] for r in aggregate['rows']})==644
            years.append({'year':y,'program_rows':len(detail['programas']),'action_rows':len(detail['acoes'])})
+          index=get('/data/api/v2/tcesp/2025/universes.json')
+          by_type={x.get('tipo'):x for x in index['universes']}
+          for kind in ('regiao_administrativa','regiao_governo','regiao_metropolitana','aglomeracao_urbana'):
+           assert kind in by_type,kind
+           uid=by_type[kind]['universo_id'];regional=get(f'/data/api/v2/tcesp/2025/universes/{uid}.json')
+           assert regional['universe']['universo_id']==uid
+           assert regional['programas'] and regional['acoes']
+           assert all(r.get('municipio') and r.get('codigo_ibge') for r in regional['programas']+regional['acoes'])
           pathlib.Path('build').mkdir(exist_ok=True)
           pathlib.Path('build/tcesp-remote-contract.json').write_text(json.dumps({'status':'pass','annual':years},indent=2))
           print(json.dumps(years))
@@ -56,7 +75,8 @@ jobs:
           python3 - <<'PY'
           from playwright.sync_api import sync_playwright
           import json,pathlib
-          url='https://sp645-tcesp-qa-20261026.finbra-tic-tim-referencia.pages.dev/tcesp-investimentos.html'
+          import os
+          url='https://'+os.environ['PREVIEW_ALIAS']+'.finbra-tic-tim-referencia.pages.dev/tcesp-investimentos.html'
           with sync_playwright() as p:
            browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
            page=browser.new_page()
@@ -70,6 +90,17 @@ jobs:
            page.locator('#consultar').click()
            page.locator('#status').get_by_text('Consulta concluída.').wait_for(timeout=60000)
            assert page.locator('#resultado tr').count()>0
+           page.locator('#municipio').fill('Jundiaí')
+           page.locator('#universo').select_option('municipio')
+           page.locator('#consultar').click()
+           page.locator('#status').get_by_text('Consulta concluída.').wait_for(timeout=60000)
+           for prefix in ('RA_','RG_','RM_','AU_'):
+            option=page.locator(f'#universo option[value^="{prefix}"]').first
+            assert option.count()>0,prefix
+            page.locator('#universo').select_option(option.get_attribute('value'))
+            page.locator('#status').get_by_text('Consulta concluída.').wait_for(timeout=60000)
+            assert page.locator('#resultado tr').count()>0,prefix
+            assert '(' in page.locator('#resultado td').first.inner_text(),prefix
            assert errors==[],errors
            browser.close()
           pathlib.Path('build/tcesp-external-browser.json').write_text(json.dumps({'status':'pass','errors':errors}))

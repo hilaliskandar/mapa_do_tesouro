@@ -14,9 +14,10 @@ th:last-child,td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 </style></head><body>
 <a href="./index.html">Voltar ao painel fiscal</a>
 <h1>Investimentos municipais — TCESP</h1>
-<p class="note">Consulta experimental das despesas classificadas no grupo 44. Os programas e ações são classificações de cada município e não são automaticamente comparáveis entre localidades. Valores expressos em reais; fonte independente da DCA/FINBRA.</p>
+<p class="note">Consulta experimental das despesas classificadas no grupo 44. A seleção pode ser feita por nome ou código IBGE e por RA, RG, RM ou AU. Programas e ações são classificações municipais; a consulta regional preserva cada município e não presume equivalência entre códigos. Valores em reais; fonte independente da DCA/FINBRA.</p>
 <section class="panel controls">
-<label>Município (código IBGE)<input id="municipio" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" value="3525904"></label>
+<label>Recorte territorial<select id="universo"><option value="municipio">Município</option></select></label>
+<label id="campo-municipio">Município (nome ou código IBGE)<input id="municipio" list="municipios" autocomplete="off" value="Jundiaí"><datalist id="municipios"></datalist></label>
 <label>Exercício<select id="ano"><option>2023</option><option>2024</option><option selected>2025</option></select></label>
 <label>Estágio<select id="estagio"></select></label>
 <label>Detalhamento<select id="nivel"><option value="programas">Programas</option><option value="acoes">Ações</option></select></label>
@@ -24,7 +25,7 @@ th:last-child,td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 <button id="consultar" type="button">Consultar</button>
 </section>
 <section class="panel"><div id="status" role="status" aria-live="polite">Pronto para consultar.</div>
-<p id="total"></p><div class="scroll"><table><thead><tr><th>Órgão</th><th>Programa</th><th>Ação</th><th>Valor (R$)</th></tr></thead><tbody id="resultado"></tbody></table></div>
-<p class="note">Os valores são somados por órgão, programa e ação ao longo dos meses selecionados no exercício. A consulta não soma estágios diferentes.</p></section>
+<p id="total"></p><div class="scroll"><table><thead><tr><th>Município</th><th>Órgão</th><th>Programa</th><th>Ação</th><th>Valor (R$)</th></tr></thead><tbody id="resultado"></tbody></table></div>
+<p id="cobertura" class="note"></p><p class="note">Os valores são somados por município, órgão, programa e ação ao longo dos meses selecionados no exercício. A consulta não soma estágios diferentes nem presume equivalência entre códigos de municípios distintos.</p></section>
 <script src="./tcesp-investimentos.js" defer></script>
 </body></html>

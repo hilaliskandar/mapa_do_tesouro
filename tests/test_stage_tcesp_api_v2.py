@@ -52,3 +52,33 @@ def test_staging_adds_link_only_to_preview_index(tmp_path):
     assert '<a href="./tcesp-investimentos.html">' in result_html
     assert 'href="./tcesp-investimentos.html"' not in before
     assert (site/"data/api/v2/manifest.json").read_text()=='{"canonical":"unchanged"}'
+
+def test_explicit_replacement_refreshes_only_tcesp_namespace_and_ui(tmp_path):
+    preview,site=setup(tmp_path)
+    dest=site/"data/api/v2/tcesp"
+    dest.mkdir()
+    (dest/"manifest.json").write_text('{"status":"approved_for_release"}',encoding="utf-8")
+    (dest/"old.json").write_text('{}',encoding="utf-8")
+    (site/"tcesp-investimentos.html").write_text("old page",encoding="utf-8")
+    (site/"tcesp-investimentos.js").write_text("old script",encoding="utf-8")
+    (site/"index.html").write_text('<a href="./tcesp-investimentos.html">TCESP</a>',encoding="utf-8")
+    original=(site/"data/api/v2/manifest.json").read_bytes()
+    with patch("deployment.stage_tcesp_api_v2.subprocess.run"):
+        result=merge_tcesp_preview(preview=preview,site=site,enabled=True,replace_existing_preview=True)
+    assert result["status"]=="staged_not_published"
+    assert result["replaced_existing_preview"] is True
+    assert not (dest/"old.json").exists()
+    assert (site/"tcesp-investimentos.html").read_text(encoding="utf-8")!="old page"
+    assert "(prévia)" in (site/"index.html").read_text(encoding="utf-8")
+    assert (site/"data/api/v2/manifest.json").read_bytes()==original
+
+def test_replacement_rejects_unapproved_prior_namespace(tmp_path):
+    preview,site=setup(tmp_path)
+    dest=site/"data/api/v2/tcesp"
+    dest.mkdir()
+    (dest/"manifest.json").write_text('{"status":"unknown"}',encoding="utf-8")
+    for filename in ("tcesp-investimentos.html","tcesp-investimentos.js"):
+        (site/filename).write_text("old",encoding="utf-8")
+    with patch("deployment.stage_tcesp_api_v2.subprocess.run"):
+        with pytest.raises(ValueError,match="not an approved preview/release"):
+            merge_tcesp_preview(preview=preview,site=site,enabled=True,replace_existing_preview=True)

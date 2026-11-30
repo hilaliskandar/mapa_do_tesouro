@@ -67,3 +67,19 @@ def test_integrated_preview_push_is_limited_to_review_branch_and_tcesp_inputs():
     assert "PREVIEW_ALIAS: sp645-tcesp-qa-20261130" in workflow
     assert "pages-sp645-production.yml" not in workflow
     assert "branches: [main]" not in workflow
+
+
+def test_integrated_preview_rebuilds_approved_transferegov_payload_before_qa():
+    workflow = (ROOT / ".github" / "workflows" / "sp645-tcesp-integrated-preview.yml").read_text(
+        encoding="utf-8"
+    )
+    download = workflow.index("deployment/download_r2_source.py")
+    export = workflow.index("pipeline.build.export_sp645_transferegov_financial")
+    validate = workflow.index("python3 deployment/qa_sp645_pages.py --site build/site-archive")
+    assert download < export < validate
+    assert "run_46006854691/d7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc.tar.gz" in workflow
+    assert "data/transferegov/financial_sp645.json" in workflow
+    browser_qa = workflow.index("Validate TCESP name and territory selection in desktop and mobile Chromium")
+    deploy = workflow.index("Deploy integrated isolated preview")
+    assert browser_qa < deploy
+    assert "deployment/qa_tcesp_browser.py --site build/site-archive" in workflow

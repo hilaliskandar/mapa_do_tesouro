@@ -13,6 +13,7 @@ on:
       - 'deployment/qa_api_v2.py'
       - 'deployment/qa_sp645_pages.py'
       - 'deployment/qa_tcesp_api_v2_preview.py'
+      - 'deployment/qa_tcesp_browser.py'
       - 'deployment/qa_tcesp_http_staging.py'
       - 'app/static/tcesp-investimentos.html'
       - 'app/static/tcesp-investimentos.js'
@@ -44,6 +45,15 @@ jobs:
           set -euo pipefail
           gh run download 45591975254 --repo "$GITHUB_REPOSITORY" --name sp645-v060-integrated-candidate --dir build/site-archive
           test -f build/site-archive/data/api/v2/manifest.json
+          python3 deployment/download_r2_source.py \
+            --object-key 'sp_645/federal/transferegov/financial/staging/run_46006854691/d7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc.tar.gz' \
+            --expected-sha256 'd7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc' \
+            --output build/transferegov-financial-staging.tar.gz
+          python3 -m pipeline.build.export_sp645_transferegov_financial \
+            --archive build/transferegov-financial-staging.tar.gz \
+            --geo governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv \
+            --output build/site-archive/data/transferegov/financial_sp645.json \
+            --expected-sha256 'd7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc'
           python3 deployment/qa_api_v2.py --site build/site-archive
           python3 deployment/qa_sp645_pages.py --site build/site-archive
           sha256sum build/site-archive/data/api/v2/manifest.json > build/v2-prior.sha
@@ -87,6 +97,11 @@ jobs:
           python3 deployment/qa_tcesp_api_v2_preview.py --site build/site-archive --report build/site-tcesp-qa.json --require-universes
           python3 deployment/qa_tcesp_http_staging.py --site build/site-archive --report build/tcesp-http.json
         shell: bash
+      - name: Validate TCESP name and territory selection in desktop and mobile Chromium
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 deployment/qa_tcesp_browser.py --site build/site-archive --report build/tcesp-browser.json
       - name: Validate isolated deployment settings
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
@@ -141,5 +156,7 @@ jobs:
           name: sp645-tcesp-integrated-preview-evidence
           path: |
             build/tcesp-http.json
+            build/tcesp-browser.json
+            build/tcesp-mobile.png
             build/remote-v2.json
           if-no-files-found: warn

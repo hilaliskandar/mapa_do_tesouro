@@ -83,3 +83,5 @@ def test_integrated_preview_rebuilds_approved_transferegov_payload_before_qa():
     deploy = workflow.index("Deploy integrated isolated preview")
     assert browser_qa < deploy
     assert "deployment/qa_tcesp_browser.py --site build/site-archive" in workflow
+    assert "User-Agent':'sp645-tcesp-qa/1" in workflow
+    assert "time.sleep(3*(attempt+1))" in workflow

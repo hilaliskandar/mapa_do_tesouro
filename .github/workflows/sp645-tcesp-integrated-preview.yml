@@ -127,28 +127,36 @@ jobs:
       - name: Verify TCESP public-preview endpoints
         run: |
           python3 - <<'PY'
-          import os,urllib.request,json
+          import os,urllib.request,urllib.error,json,time
           b='https://'+os.environ['PREVIEW_ALIAS']+'.'+os.environ['CLOUDFLARE_PAGES_PROJECT']+'.pages.dev'
+          def get(path):
+           for attempt in range(4):
+            try:
+             req=urllib.request.Request(b+path,headers={'User-Agent':'sp645-tcesp-qa/1','Accept':'application/json'})
+             with urllib.request.urlopen(req,timeout=45) as r:
+              assert r.status==200 and 'json' in r.headers.get('Content-Type','').lower(),(path,r.status,r.headers.get('Content-Type'))
+              return json.load(r)
+            except urllib.error.HTTPError as e:
+             if e.code not in (403,429,502,503) or attempt==3:raise
+             time.sleep(3*(attempt+1))
           paths=['/data/api/v2/tcesp/manifest.json','/data/api/v2/tcesp/2023/municipios.json','/data/api/v2/tcesp/2024/municipios.json','/data/api/v2/tcesp/2025/municipios.json','/data/api/v2/tcesp/2025/municipios/3525904.json','/data/api/v2/tcesp/2025/universes.json']
           for p in paths:
-           with urllib.request.urlopen(b+p,timeout=40) as r:
-            assert r.status==200 and 'json' in r.headers.get('Content-Type','').lower(),(p,r.status,r.headers.get('Content-Type'))
-            obj=json.load(r);assert obj
-            if p.endswith('/universes.json'):
-             assert all(any(x.get('tipo')==kind for x in obj['universes']) for kind in ['regiao_administrativa','regiao_governo','regiao_metropolitana','aglomeracao_urbana'])
-            print(p,'ok')
-          with urllib.request.urlopen(b+'/data/api/v2/tcesp/2025/universes.json',timeout=40) as r: index=json.load(r)
+           obj=get(p);assert obj
+           if p.endswith('/universes.json'):
+            assert all(any(x.get('tipo')==kind for x in obj['universes']) for kind in ['regiao_administrativa','regiao_governo','regiao_metropolitana','aglomeracao_urbana'])
+           print(p,'ok')
+          index=get('/data/api/v2/tcesp/2025/universes.json')
           by_type={x.get('tipo'):x for x in index['universes']}
           for kind in ['regiao_administrativa','regiao_governo','regiao_metropolitana','aglomeracao_urbana']:
            assert kind in by_type,kind
            uid=by_type[kind]['universo_id']
-           with urllib.request.urlopen(b+f'/data/api/v2/tcesp/2025/universes/{uid}.json',timeout=40) as r:
-            data=json.load(r)
-            assert data['universe']['universo_id']==uid and data['programas'] and data['acoes']
-            assert all(x.get('municipio') and x.get('codigo_ibge') for x in data['programas'])
-            print('territorial',kind,uid,'ok')
+           data=get(f'/data/api/v2/tcesp/2025/universes/{uid}.json')
+           assert data['universe']['universo_id']==uid and data['programas'] and data['acoes']
+           assert all(x.get('municipio') and x.get('codigo_ibge') for x in data['programas'])
+           print('territorial',kind,uid,'ok')
           for p in ['/tcesp-investimentos.html','/tcesp-investimentos.js']:
-           with urllib.request.urlopen(b+p,timeout=40) as r:assert r.status==200
+           req=urllib.request.Request(b+p,headers={'User-Agent':'sp645-tcesp-qa/1'})
+           with urllib.request.urlopen(req,timeout=45) as r:assert r.status==200
           PY
       - uses: actions/upload-artifact@v4
         if: always()

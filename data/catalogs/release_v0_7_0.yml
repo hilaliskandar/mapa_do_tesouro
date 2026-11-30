@@ -22,9 +22,13 @@ scope:
     automatic_publication: false
 evidence:
   current_pr_head:
-    commit: f8c2dfea50d1dbecbc315078da439199dcb8c9a0
-    core_ci_run: 46426445397
-    federal_smoke_run: 46426445608
+    commit: ae379e5a2e60f3bfe2446e2c5976a5d2604244cc
+    core_ci_run: 46427092774
+    federal_smoke_run: 46427092807
+  production_workflow:
+    code_revision: 155c1315d9d83dabc5913bdbe1445b0d1f76e68a
+    contract_ci_commit: ae379e5a2e60f3bfe2446e2c5976a5d2604244cc
+    deployment_executed: false
   preview:
     workflow_run: 46418371514
     artifact_id: 15378291891

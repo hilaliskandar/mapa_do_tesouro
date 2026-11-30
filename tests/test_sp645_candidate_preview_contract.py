@@ -57,3 +57,13 @@ def test_tcesp_preview_reuses_current_release_and_persisted_r2_sources():
     assert "${{ inputs.alias || 'sp645-tcesp-qa-20261130' }}" in browser_qa
     for kind in ("regiao_administrativa", "regiao_governo", "regiao_metropolitana", "aglomeracao_urbana"):
         assert kind in browser_qa
+
+
+def test_integrated_preview_push_is_limited_to_review_branch_and_tcesp_inputs():
+    workflow = (ROOT / ".github" / "workflows" / "sp645-tcesp-integrated-preview.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "branches: [integration/mapa-tesouro-unificado-20261127]" in workflow
+    assert "PREVIEW_ALIAS: sp645-tcesp-qa-20261130" in workflow
+    assert "pages-sp645-production.yml" not in workflow
+    assert "branches: [main]" not in workflow

@@ -1,8 +1,21 @@
 name: SP645 plus TCESP integrated isolated preview
 on:
   push:
-    branches: [main]
-    paths: ['.github/workflows/sp645-tcesp-integrated-preview.yml']
+    branches: [integration/mapa-tesouro-unificado-20261127]
+    paths:
+      - '.github/workflows/sp645-tcesp-integrated-preview.yml'
+      - 'data/catalogs/tcesp_investimentos_r2_2023_2025.json'
+      - 'data/schema/**'
+      - 'pipeline/build/import_tcesp_investimentos.py'
+      - 'pipeline/build/export_tcesp_investimentos_api_v2.py'
+      - 'deployment/download_r2_source.py'
+      - 'deployment/stage_tcesp_api_v2.py'
+      - 'deployment/qa_api_v2.py'
+      - 'deployment/qa_sp645_pages.py'
+      - 'deployment/qa_tcesp_api_v2_preview.py'
+      - 'deployment/qa_tcesp_http_staging.py'
+      - 'app/static/tcesp-investimentos.html'
+      - 'app/static/tcesp-investimentos.js'
   workflow_dispatch:
 permissions:
   contents: read

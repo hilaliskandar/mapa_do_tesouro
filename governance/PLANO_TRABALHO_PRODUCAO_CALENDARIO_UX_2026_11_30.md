@@ -9,9 +9,9 @@
 
 | Frente | Ponto de partida | Resultado pretendido | Dependência principal |
 |---|---|---|---|
-| 1. Atualizar a plataforma publicada | Produção documentada como v0.6.0; branch de integração ainda sem release | Release incremental v0.7.0, com apenas os dados e funções que passarem homologação | Fechar CI e prévia isolada da candidata, corrigir três achados do workflow e validar corte de publicação |
-| 2. Implantar o calendário | Catálogo v0.2 com 18 fontes, todas desabilitadas; gerador e ledger operam em dry-run | Agendamento controlado para fontes prontas, com persistência, idempotência, evidência e publicação separada | Classificar fontes por prontidão e provar o ciclo sem efeitos externos antes de habilitar agenda |
-| 3. Melhorar UX | Interface estática existente com filtros globais e seções de panorama, séries, comparação, mapa e documentação | Tornar tarefas principais mais claras, especialmente seleção de recorte, interpretação de cobertura e descoberta das novas consultas | Revisar a interface real da produção e da prévia aprovada para priorizar mudanças concretas |
+| 1. Atualizar a plataforma publicada | Produção documentada como v0.6.0; CI e prévia integrada v0.7.0 aprovados | Release incremental v0.7.0, com apenas os dados e funções que passarem homologação | Revisar o escopo do PR #235 e concluir o gate formal de produção após decisão sobre o corte |
+| 2. Implantar o calendário | Catálogo v0.2 com 18 fontes, todas desabilitadas; dry-run remoto validado | Agendamento controlado para fontes prontas, com persistência, idempotência, evidência e publicação separada | Piloto de aquisição em staging e persistência durável do ledger antes de habilitar agenda |
+| 3. Melhorar UX | Interface estática existente; P0 de busca TCESP e seleção territorial implementada e validada em desktop/móvel | Tornar também as jornadas fiscais e de cobertura mais claras sem redesign amplo | Usar a prévia aprovada como baseline; priorizar P1/P2 a partir dos achados de uso |
 
 As frentes podem ser preparadas em paralelo, mas a publicação da nova plataforma depende da frente 1; o calendário não deve publicar automaticamente; e a UX deve ser testada sobre a versão funcional atual e sobre o corte candidato, sem redesign amplo por antecipação.
 
@@ -127,11 +127,11 @@ As cinco jornadas principais são concluídas sem perda de contexto; programas/a
 
 ## Ordem consolidada e pontos de decisão
 
-1. **Agora — preparação:** delimitar a release candidata e corrigir os três achados de segurança/QA; auditar o catálogo do calendário; registrar problemas observáveis da UX atual.
-2. **Primeiro gate integrado:** executar CI e prévia isolada para o corte público mínimo; a revisão UX da prévia ajuda a decidir os ajustes P0/P1, sem bloquear uma release por refinamentos P2.
-3. **Publicação incremental:** promover apenas a release que passar os gates da frente 1; manter a v0.6.0 identificada como versão anterior e rollback.
-4. **Piloto do calendário:** validar dry-run e ledger persistente; ativar apenas fontes da Onda A aprovadas, inicialmente sem publicação automática.
-5. **Melhoria UX:** aplicar P0/P1 em incrementos pequenos e publicar em versão própria ou no release subsequente, conforme o risco de regressão; P2 segue depois da revisão com usuários.
+1. **Concluído em 30/11 — gate integrado:** CI, dry-run anual, exportação TCESP, QA fiscal/API, QA Chromium desktop/móvel e prévia isolada passaram; o corte foi montado sobre artefatos auditados, sem reaquisição integral.
+2. **Agora — revisão da release:** concluir revisão do PR #235 e confirmar os arquivos/cortes da v0.7.0; atualizar a documentação de estado e evidências.
+3. **Publicação incremental:** após revisão do corte, executar o workflow formal de produção, registrar URL/tag/run/hashes e testar rollback; até lá, v0.6.0 continua como produção.
+4. **Piloto do calendário:** validar persistência durável do ledger e aquisição em staging para fontes da Onda A; manter promoção separada e fontes desabilitadas até o piloto.
+5. **Melhoria UX:** P0 nominal/territorial concluído; aplicar P1/P2 em incrementos pequenos, guiados pelos achados da revisão da prévia e por testes de acessibilidade/responsividade.
 6. **Expansão operacional:** habilitar outras fontes calendário a calendário, após prova de contrato, coletor, persistência e cobertura.
 
 ## Registro de execução
@@ -140,10 +140,10 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 
 | Frente/gate | Estado inicial em 30/11/2026 | Evidência a registrar |
 |---|---|---|
-| Release incremental | Planejada; v0.6.0 é a referência de produção; integração v0.7 pendente de gates | PR/tag, commit, run, artefato, hashes, QA de prévia, QA remoto produtivo, URL e rollback. |
-| Calendário dry-run | Código existente; catálogo v0.2; 18 fontes desabilitadas | Catálogo validado, simulação anual, plano, resumo e ledger com hash/readback. |
+| Release incremental | Prévia integrada aprovada no alias isolado; produção segue v0.6.0; PR #235 continua em rascunho | Revisar o corte da release; depois executar fluxo formal v0.7.0, QA remoto produtivo e registrar rollback. |
+| Calendário dry-run | Concluído no runner remoto; catálogo v0.2; 18 fontes seguem desabilitadas | Run 46416335193, simulação 2027, plano de evidência; dispatcher continua sem coleta nem publicação. |
 | Calendário piloto | Não habilitado | Fontes/escopo, consulta, snapshot de staging, resultado de idempotência e falhas/vazios. |
-| UX P0 | A fazer sobre baseline e candidata; busca nominal e recortes territoriais para programas/ações TCESP definida como prioridade | Roteiro, screenshots, achados classificados, consulta por nome/código e QA de recortes/cobertura. |
+| UX P0 | Busca municipal por nome/código e seleção RA/RG/RM/AU implementadas; Chromium desktop/móvel aprovado | Run 46418371514; 13 jornadas aprovadas, sem erros JavaScript nem overflow horizontal móvel. |
 | UX P1/P2 | Não priorizado por evidência ainda | Alterações específicas, verificação das cinco jornadas e regressão de acessibilidade/responsividade. |
 
 ### Registro desta retomada — 30/11/2026
@@ -153,9 +153,12 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 - **Calendário:** o workflow de dry-run foi habilitado para a branch de integração e acionamento manual com intervalo informado; mantém artefato de plano e não consulta fontes. Simulação anual 2027: 862 source-days, 966 operações planejadas, repetição idempotente acrescentou zero operações e `dispatch_count=0`. Testes locais do planejador (5) e ledger (6) passaram.
 - **UX TCESP P0:** a página agora lê o catálogo compartilhado de municípios/universos da API v2, permite nome ou IBGE7 e mantém a consulta individual, acrescentando RA, RG, RM e AU. Cada linha regional conserva código e nome municipal, informa integrantes sem cobertura e não soma códigos locais entre cidades. O exportador e a prévia isolada passaram a exigir QA dos pacotes territoriais e medir tamanho; limite configurado em 25 MB por universo/ano.
 - **Validação local do exportador e staging:** base sintética compatível com o schema real, 644 municípios × 3 exercícios, gerou 1.932 fichas e 12 pacotes territoriais RA/RG/RM/AU; o maior pacote teve 39.748 bytes, e a exclusão nominal da capital foi preservada. O overlay substituiu apenas o namespace e a interface TCESP aprovados, atualizou o rótulo para prévia e preservou o hash do manifesto fiscal. QA de exportação e do site passou; a prova não substitui a geração com os CSVs reais.
-- **Validação ainda pendente:** a base SQLite e o artefato do site não estão baixados neste checkout; o workflow agora contém a recuperação dos originais aprovados do R2 e do artefato v0.6.0. `pytest` não está instalado. Passaram `node --check`, `py_compile`, parse dos workflows YAML, 11 testes de calendário/ledger, 4 verificações de contrato do workflow e 6 testes de staging executados no runner local, além do smoke integrado sintético de exportação/overlay e `git diff --check`. O QA Chromium foi tentado, mas o executável do navegador está ausente (o wrapper do sistema aponta para um caminho inexistente).
-- **Integração com PR:** a branch deste checkout (`cc1434f`) e o head remoto do PR #235 (`e64a815`) partiram da mesma base (`e7f012e`), mas divergiram. A consulta de 30/11 confirmou o PR aberto em rascunho, com 38 arquivos e sem status checks no head remoto. Não foi feito push para não substituir o recorte isolado do PR por uma linha local 79 commits à frente. O `gh` local não está autenticado; o workflow remoto ainda não foi executado.
-- **Estado de publicação:** nenhuma nova prévia foi implantada nem release promovida. A produção continua identificada como v0.6.0 até completar a construção com os artefatos validados, QA de dados/navegador e fluxo formal de release.
+- **Validação local completa:** `pytest -q tests`: 258 passaram e 6 foram ignorados; `compileall`, sintaxe JavaScript, YAML e `git diff --check` passaram. O Chromium não pôde ser baixado neste executor (CDN respondeu HTTP 403), então a validação visual foi executada no runner hospedado.
+- **CI remoto:** no head `0efc94b`, Core CI e smoke de APIs públicas/staging concluíram com sucesso. O calendário dry-run concluiu no run [46416335193](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46416335193): 862 dias-fonte, 966 operações planejadas, `dispatch_count=0` e artefato de plano.
+- **Prévia integrada real:** o primeiro run, [46416826150](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46416826150), detectou que o artefato v0.6.0 não carregava o agregado Transferegov exigido pelo QA atual. O workflow foi corrigido para recompor esse arquivo usando o snapshot auditado no R2, com SHA-256 fixado, sem baixar linhas individuais novamente. No segundo run, [46417479207](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46417479207), o build, QA de dados, browser e deploy isolado passaram; o QA final recebeu HTTP 403 porque usava o user-agent padrão. O fluxo foi alinhado ao cliente remoto existente, com agente de QA e retries limitados.
+- **Estado atual da prévia:** run [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514) concluído com sucesso no alias `sp645-tcesp-qa-20261130`. Foram verificados 1.932 arquivos municipais e 207 pacotes territoriais; a API fiscal preservou os invariantes; Chromium aprovou nome, IBGE7, RA/RG/RM/AU, ações, mudança de ano e viewport móvel, sem erros JS ou overflow; os endpoints remotos TCESP passaram. Evidência arquivada no artifact `sp645-tcesp-integrated-preview-evidence`, ID `15378291891`, com retenção até 28/02/2027.
+- **Integração com PR:** PR #235 está aberto em rascunho, com 52 arquivos. O código e workflow foram enviados ao head remoto após alinhamento seguro à base e confirmação do usuário; Core CI e smoke federal estão verdes no commit que gerou a prévia. A produção não foi modificada.
+- **Estado de publicação:** a prévia isolada foi publicada e validada; a release v0.7.0 ainda não foi promovida. A produção continua identificada como v0.6.0 até revisão do PR e execução do fluxo formal de produção.
 
 ## Documentos-base
 

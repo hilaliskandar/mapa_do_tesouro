@@ -24,6 +24,18 @@ PROBES = (
     ("obrasgov_openapi", "https://api-publica.obrasgov.gestao.gov.br/obras/openapi.json", "openapi"),
     ("stn_transferencias_ckan", "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=transferencias-constitucionais-para-municipios", "ckan"),
 )
+TRANSFER_API_IDS = frozenset({
+    "transferegov_parcerias_openapi",
+    "transferegov_discricionarias_openapi",
+    "obrasgov_openapi",
+})
+
+def select_probes(group: str) -> tuple[tuple[str, str, str], ...]:
+    if group == "all":
+        return PROBES
+    if group == "transfers":
+        return tuple(probe for probe in PROBES if probe[0] in TRANSFER_API_IDS)
+    raise ValueError(f"unknown source group: {group}")
 
 def request_json(url: str, *, timeout: int = 25, max_bytes: int = 3_000_000) -> tuple[object, bytes]:
     request = Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
@@ -94,10 +106,12 @@ def inspect(kind: str, data: object) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="build/fed00_api_probes/QA_FED00_API_PROBES.json")
+    parser.add_argument("--group", choices=("all", "transfers"), default="all")
     args = parser.parse_args()
+    probes = select_probes(args.group)
     rows = []
-    for name, url, kind in PROBES:
-        record = {"id": name, "url": url, "kind": kind}
+    for name, url, kind in probes:
+        record = {"id": name, "url": url, "kind": kind, "source_group": args.group}
         try:
             data, raw = request_json(url)
             evidence = inspect(kind, data)
@@ -113,7 +127,8 @@ def main() -> int:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     obj = {"run_time_utc": datetime.now(timezone.utc).isoformat(),
-           "scope": "FED00 official-source metadata checks; no process-level search or statewide data ingestion",
+           "source_group": args.group,
+           "scope": "Bounded official API metadata checks; no process-level search or statewide data ingestion",
            "successful": sum(r["status"] == "qa_pass" for r in rows),
            "total": len(rows),
            "status": "pass" if all(r["status"] == "qa_pass" for r in rows) else "partial",

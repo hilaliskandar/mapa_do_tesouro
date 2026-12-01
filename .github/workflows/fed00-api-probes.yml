@@ -1,12 +1,5 @@
 name: FED00 - APIs federais e Banco Central (read-only)
 on:
-  schedule:
-    - cron: "15 12 * * *"
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/fed00-api-probes.yml
-      - pipeline/acquire/probe_federal_sources.py
   workflow_dispatch:
 permissions:
   contents: read

@@ -20,13 +20,20 @@ scope:
     state: dry_run_only
     enabled_sources: 0
     metadata_probe:
-      workflow: .github/workflows/fed00-api-probes.yml
+      workflow: .github/workflows/source-transferegov-obrasgov-metadata.yml
+      enabled: true
       cadence: daily
       local_time: "09:15"
       timezone: America/Sao_Paulo
-      endpoints_checked: 6
+      endpoints_checked: 3
+      endpoints:
+        - transferegov_parcerias_openapi
+        - transferegov_discricionarias_openapi
+        - obrasgov_openapi
       report_retention_days: 90
       first_scheduled_run: 2026-12-02
+      data_refresh: false
+      process_level_queries: false
     automatic_publication: false
 evidence:
   release:

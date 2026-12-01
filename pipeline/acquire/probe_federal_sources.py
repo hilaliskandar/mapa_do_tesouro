@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""FED00: read-only smoke probes for federal public APIs, without modifying canonical data.
+"""FED00: read-only smoke probes for official federal public APIs.
 
-Only retrieves bounded metadata or a few latest observations. Uses no credentials.
-No municipio-wide enumeration, no R2 write, no SQLite migrations and no deployment.
+Only retrieves bounded API metadata or a few latest observations. Uses no credentials.
+No municipality-wide enumeration, process-level inspection, R2 write, SQLite migration or deployment.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ PROBES = (
     ("bcb_sgs_selic_meta_432", "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/3?formato=json", "sgs"),
     ("transferegov_parcerias_openapi", "https://api-publica.transferegov.gestao.gov.br/parcerias/openapi.json", "openapi"),
     ("transferegov_discricionarias_openapi", "https://api-publica.transferegov.gestao.gov.br/discricionarias/openapi.json", "openapi"),
+    ("obrasgov_openapi", "https://api-publica.obrasgov.gestao.gov.br/obras/openapi.json", "openapi"),
     ("stn_transferencias_ckan", "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=transferencias-constitucionais-para-municipios", "ckan"),
 )
 
@@ -112,7 +113,7 @@ def main() -> int:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     obj = {"run_time_utc": datetime.now(timezone.utc).isoformat(),
-           "scope": "FED00 public API smoke tests; not statewide ingestion",
+           "scope": "FED00 official-source metadata checks; no process-level search or statewide data ingestion",
            "successful": sum(r["status"] == "qa_pass" for r in rows),
            "total": len(rows),
            "status": "pass" if all(r["status"] == "qa_pass" for r in rows) else "partial",
@@ -120,6 +121,7 @@ def main() -> int:
            "restrictions": ["No source response indicates municipal completeness",
                             "No observation is written to canonical SQLite or R2",
                             "No missing response is interpreted as zero",
+                            "No process records are enumerated or inspected",
                             "IPCA from BCB SGS mirrors IBGE source and is not a separate price index"]}
     output.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("QA_FILE=" + str(output))

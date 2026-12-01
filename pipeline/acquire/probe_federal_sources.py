@@ -29,7 +29,7 @@ def request_json(url: str, *, timeout: int = 25, max_bytes: int = 3_000_000) -> 
     request = Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
     with urlopen(request, timeout=timeout) as response:
         if response.status != 200:
-            raise ValueError("unexpected_http_status")
+            raise ValueError(f"unexpected_http_status={response.status}")
         raw = response.read(max_bytes + 1)
         if len(raw) > max_bytes:
             raise ValueError(f"response_exceeded_limit={max_bytes}")

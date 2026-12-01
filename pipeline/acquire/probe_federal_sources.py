@@ -111,7 +111,7 @@ def main() -> int:
     probes = select_probes(args.group)
     rows = []
     for name, url, kind in probes:
-        record = {"id": name, "url": url, "kind": kind}
+        record = {"id": name, "url": url, "kind": kind, "source_group": args.group}
         try:
             data, raw = request_json(url)
             evidence = inspect(kind, data)

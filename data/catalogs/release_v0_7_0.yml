@@ -19,6 +19,14 @@ scope:
   refresh_calendar:
     state: dry_run_only
     enabled_sources: 0
+    metadata_probe:
+      workflow: .github/workflows/fed00-api-probes.yml
+      cadence: daily
+      local_time: "09:15"
+      timezone: America/Sao_Paulo
+      endpoints_checked: 6
+      report_retention_days: 90
+      first_scheduled_run: 2026-12-02
     automatic_publication: false
 evidence:
   release:

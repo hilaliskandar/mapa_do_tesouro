@@ -1,6 +1,6 @@
 version: 0.7.0
-date: 2026-11-30
-status: integration_candidate
+date: 2026-12-01
+status: approved_for_release
 release_universe: SP_645
 scope:
   sp645_fiscal_base: preserved_from_approved_v0_6_0
@@ -21,19 +21,14 @@ scope:
     enabled_sources: 0
     automatic_publication: false
 evidence:
-  current_pr_head:
-    commit: ae379e5a2e60f3bfe2446e2c5976a5d2604244cc
-    core_ci_run: 46427092774
-    federal_smoke_run: 46427092807
-  production_workflow:
-    code_revision: 155c1315d9d83dabc5913bdbe1445b0d1f76e68a
-    contract_ci_commit: ae379e5a2e60f3bfe2446e2c5976a5d2604244cc
-    deployment_executed: false
-  preview:
+  main_commit: b5bdc3bafa1189374519d53af20e2da1d980f73b
+  post_merge_checks:
+    core_ci_run: 46443037641
+    pages_preview_run: 46443037645
+    status: passed
+  candidate_data_and_ui_preview:
     workflow_run: 46418371514
     artifact_id: 15378291891
-    alias: sp645-tcesp-qa-20261130
-    url: https://sp645-tcesp-qa-20261130.finbra-tic-tim-referencia.pages.dev/
     source_commit: 5c56541fb59333e1da2d2a9f4242c2cc412a1041
     local_and_remote_qa: passed
     municipal_detail_files: 1932
@@ -45,7 +40,7 @@ evidence:
     dispatch_count: 0
 release_gates:
   production_workflow_contract_ci: passed
-  review_and_merge: pending
+  review_and_merge: release_pr_pending
   release_created_from_main: pending
   production_build_and_remote_qa: pending_manual_release
 deployment:

@@ -76,7 +76,11 @@ def test_production_workflow_loads_pinned_support_catalog_from_dispatch_commit()
     rebuild = workflow.index("deployment/rebuild_tcesp_r2.py --core-db build/sp645_production.sqlite")
     assert "ref: ${{ github.sha }}" in workflow
     assert "path: build/production-support" in workflow
-    assert "sparse-checkout: data/catalogs/tcesp_investimentos_r2_2023_2025.json" in workflow
+    assert "data/catalogs/tcesp_investimentos_r2_2023_2025.json" in workflow
+    assert "data/catalogs/administrative_universes_sp_2026.yml" in workflow
+    assert "pipeline/build/build_sp645_private_site.py" in workflow
     assert "persist-credentials: false" in workflow
     assert "assert len(objects) == 15" in workflow
     assert support < rebuild
+    build = (ROOT / "pipeline" / "build" / "build_sp645_private_site.py").read_text(encoding="utf-8")
+    assert '"administrative_universes_sp_2026.yml"' in build

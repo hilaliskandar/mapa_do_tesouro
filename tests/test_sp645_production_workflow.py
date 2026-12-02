@@ -81,9 +81,19 @@ def test_production_workflow_loads_pinned_support_catalog_from_dispatch_commit()
     assert "pipeline/build/build_sp645_private_site.py" in workflow
     assert "pipeline/build/export_sp645_transferegov_financial.py" in workflow
     assert "governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv" in workflow
+    assert "deployment/qa_api_v2.py" in workflow
     assert (ROOT / "pipeline" / "build" / "export_sp645_transferegov_financial.py").is_file()
     assert "persist-credentials: false" in workflow
     assert "assert len(objects) == 15" in workflow
     assert support < rebuild
     build = (ROOT / "pipeline" / "build" / "build_sp645_private_site.py").read_text(encoding="utf-8")
     assert '"administrative_universes_sp_2026.yml"' in build
+
+
+def test_api_v2_qa_expects_public_ra_and_rg_catalog():
+    from deployment.qa_api_v2 import expected_universe_members
+
+    expected = expected_universe_members()
+    assert len(expected) == 72
+    assert sum(key.startswith("RA_SEADE_") for key in expected) == 16
+    assert sum(key.startswith("RG_SEADE_") for key in expected) == 43

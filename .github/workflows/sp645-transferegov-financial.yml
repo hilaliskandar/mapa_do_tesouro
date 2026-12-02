@@ -1,8 +1,15 @@
 name: SP645 Transferegov financial staging
 on:
   push:
-    branches: [investimentos-territoriais-sp645-20261111]
-    paths: ['.github/workflows/sp645-transferegov-financial.yml', 'pipeline/acquire/sp645_transferegov_financial.py']
+    branches: [investimentos-territoriais-sp645-20261111, integration/mapa-tesouro-unificado-20261127]
+    paths:
+      - '.github/workflows/sp645-transferegov-financial.yml'
+      - 'pipeline/acquire/sp645_transferegov_financial.py'
+      - 'pipeline/acquire/inv_sp645_transferegov_new_source_layout.py'
+      - 'pipeline/acquire/inv_sp645_proponent_obrasgov_regional_coverage.py'
+      - 'governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv'
+      - 'tests/test_sp645_transferegov_aggregate_only.py'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -21,14 +28,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify aggregate-only output contract
+        run: python -m unittest tests.test_sp645_transferegov_aggregate_only -v
       - run: python -m pipeline.acquire.sp645_transferegov_financial --out build/federal-financial
       - name: Persist financial staging and verify
         run: |
-          tar -czf build/federal-financial.tar.gz -C build/federal-financial financial.sqlite municipio_ano.csv qa.json
+          tar -czf build/federal-financial.tar.gz -C build/federal-financial municipio_ano.csv qa.json
           sha="$(sha256sum build/federal-financial.tar.gz | cut -d' ' -f1)"
           key="sp_645/federal/transferegov/financial/staging/run_${{ github.run_id }}/${sha}.tar.gz"
           python deployment/upload_r2_source.py --source build/federal-financial.tar.gz --object-key "$key" --expected-sha256 "$sha" --content-type application/gzip
           python deployment/download_r2_source.py --object-key "$key" --expected-sha256 "$sha" --output build/readback.tar.gz
+          python - <<'PY'
+          import csv, hashlib, json, tarfile
+          from pathlib import Path
+          archive=Path("build/readback.tar.gz")
+          with tarfile.open(archive, "r:gz") as tf:
+              names=set(tf.getnames())
+              assert names=={"municipio_ano.csv","qa.json"}, names
+              qa=json.load(tf.extractfile("qa.json"))
+              assert qa["aggregate_grain"]==["codigo_ibge","ano","etapa"]
+              assert qa["individual_records_written"] is False
+              assert qa["publication_authorized"] is False
+              rows=list(csv.DictReader(tf.extractfile("municipio_ano.csv").read().decode("utf-8").splitlines(), delimiter=";"))
+              assert rows and set(rows[0])=={"codigo_ibge","ano","etapa","eventos","centavos"}
+              assert all(len(r["codigo_ibge"])==7 for r in rows)
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==hashlib.sha256(Path("build/federal-financial.tar.gz").read_bytes()).hexdigest()
+          print("R2 aggregate readback passed:", len(rows), "municipality-year-stage rows")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

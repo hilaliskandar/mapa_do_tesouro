@@ -77,5 +77,8 @@ release_gates:
 deployment:
   production_promoted: false
   production_requires_manual_statewide_workflow: true
-  manual_dispatch_state: blocked_authentication
+  manual_dispatch_state: failed_before_deploy
+  failed_workflow_run: 46884632592
+  failure_cause: release_tag_missing_pinned_tcesp_r2_catalog
+  support_catalog_recovery: pending_merge_and_retry
   rmrp_territory_default: false

@@ -51,6 +51,36 @@ jobs:
         shell: bash
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+      # The immutable release tag predates the pinned TCESP R2 catalog. Read this
+      # support input from the exact main commit that dispatched this workflow.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: build/production-support
+          sparse-checkout: data/catalogs/tcesp_investimentos_r2_2023_2025.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install and validate pinned TCESP support catalog
+        shell: bash
+        run: |
+          python - <<'PYCODE'
+          import json, pathlib, re, shutil
+          source = pathlib.Path("build/production-support/data/catalogs/tcesp_investimentos_r2_2023_2025.json")
+          catalog = json.loads(source.read_text(encoding="utf-8"))
+          objects = catalog.get("objects", {})
+          assert len(objects) == 15, f"expected 15 pinned objects, got {len(objects)}"
+          for key, digest in objects.items():
+              parts = key.split("/")
+              assert len(parts) >= 5 and parts[0:3] == ["tcesp", "estadual", "despesas"]
+              assert parts[3] in {"2023", "2024", "2025"}, key
+              assert re.fullmatch(r"[0-9a-f]{64}", digest), key
+          target = pathlib.Path("data/catalogs/tcesp_investimentos_r2_2023_2025.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(source, target)
+          print(f"validated_tcesp_catalog_objects={len(objects)} source_commit=${{ github.sha }}")
+          PYCODE
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

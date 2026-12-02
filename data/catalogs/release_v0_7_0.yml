@@ -87,5 +87,7 @@ deployment:
       cause: release_tag_missing_transferegov_aggregate_exporter
     - run_id: 46890467052
       cause: main_missing_transferegov_exporter_support_input
+    - run_id: 46891189201
+      cause: release_tag_missing_sp645_territorial_dimension
   support_catalog_recovery: pending_merge_and_retry
   rmrp_territory_default: false

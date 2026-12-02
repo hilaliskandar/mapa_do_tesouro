@@ -35,7 +35,8 @@ def test_v070_release_contract_has_gate_marker_and_statewide_manifest():
     manifest = (ROOT / "data" / "catalogs" / "release_v0_7_0.yml").read_text(encoding="utf-8")
     assert "release_universe: SP_645" in notes
     assert "release_universe: SP_645" in manifest
-    assert "production_promoted: false" in manifest
+    assert "production_promoted: true" in manifest
+    assert "production_workflow_run: 46894954935" in manifest
     assert "source_snapshot_sha256: d7c0d8758fca9434e5c348e8f2be8905d443b1737ecc31b6aaffa33ddeaf77cc" in manifest
 
 

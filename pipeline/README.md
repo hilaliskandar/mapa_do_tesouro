@@ -34,4 +34,6 @@ A promoção para `approved` continua condicionada aos QA de paridade e à decis
 
 As linhas e chaves de origem são usadas somente durante o processamento no runner. O pacote de staging contém `municipio_ano.csv` e `qa.json`; não contém SQLite de eventos nem identificadores de proposta, convênio ou pagamento. Desembolso e pagamento são etapas distintas e não aditivas. O código IBGE identifica o proponente e não comprova a localização física do projeto.
 
-O workflow grava o pacote agregado no R2 e valida o retorno por hash e conteúdo. O catálogo prevê consulta leve diária das APIs e preparação semanal do agregado, mas a fonte permanece desabilitada até a primeira execução de staging e QA. Nenhuma execução promove dados ou publica release automaticamente.
+O workflow grava o pacote agregado no R2 e valida o retorno por hash e conteúdo. A primeira carga de staging passou em 02/12/2026: foram verificados 16.662 grupos município-ano-etapa no readback do R2. O objeto está registrado no catálogo de fontes com o SHA-256 e a execução de origem.
+
+A recorrência semanal ainda está pendente de integração ao fluxo operacional. A carga permanece em staging: nenhuma execução promove dados ao site ou publica release automaticamente.

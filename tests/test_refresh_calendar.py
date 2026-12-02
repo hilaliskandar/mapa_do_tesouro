@@ -30,7 +30,7 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(set(federal),{"transferegov","obrasgov"})
         self.assertFalse(federal["transferegov"]["enabled"])
         self.assertEqual({r["action"] for r in federal["transferegov"]["schedule"]},{"metadata_probe","aggregate_refresh"})
-        self.assertIn("aggregate_only_collector",federal["transferegov"]["implementation"])
+        self.assertIn("aggregate_only_staging_verified",federal["transferegov"]["implementation"])
         self.assertFalse(federal["obrasgov"]["enabled"])
         self.assertEqual({r["action"] for r in federal["obrasgov"]["schedule"]},{"metadata_probe"})
         self.assertIn("aggregate_data_refresh_contract_pending",federal["obrasgov"]["implementation"])

@@ -1,0 +1,67 @@
+name: SP645 Transferegov financial aggregate staging
+on:
+  schedule:
+    - cron: "0 15 * * 3"
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sp645-transferegov-financial.yml'
+      - 'data/catalogs/transferegov_refresh_calendar.json'
+      - 'governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv'
+      - 'pipeline/acquire/sp645_transferegov_financial.py'
+      - 'pipeline/acquire/transferegov_zip_csv.py'
+      - 'tests/test_sp645_transferegov_aggregate_only.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sp645-transferegov-financial-aggregate
+  cancel-in-progress: false
+jobs:
+  aggregate-and-stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_R2_BUCKET: financas-municipais-sp-canonico
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify aggregate-only output contract
+        run: python -m unittest tests.test_sp645_transferegov_aggregate_only -v
+      - name: Acquire official data and form municipal aggregates
+        run: python -m pipeline.acquire.sp645_transferegov_financial --out build/federal-financial
+      - name: Persist aggregate staging and verify R2 readback
+        run: |
+          tar -czf build/federal-financial.tar.gz -C build/federal-financial municipio_ano.csv qa.json
+          sha="$(sha256sum build/federal-financial.tar.gz | cut -d' ' -f1)"
+          key="sp_645/federal/transferegov/financial/staging/run_${{ github.run_id }}/${sha}.tar.gz"
+          python deployment/upload_r2_source.py --source build/federal-financial.tar.gz --object-key "$key" --expected-sha256 "$sha" --content-type application/gzip
+          python deployment/download_r2_source.py --object-key "$key" --expected-sha256 "$sha" --output build/readback.tar.gz
+          python - <<'PY'
+          import csv, hashlib, json, tarfile
+          from pathlib import Path
+          archive=Path("build/readback.tar.gz")
+          with tarfile.open(archive, "r:gz") as tf:
+              names=set(tf.getnames())
+              assert names=={"municipio_ano.csv","qa.json"}, names
+              qa=json.load(tf.extractfile("qa.json"))
+              assert qa["aggregate_grain"]==["codigo_ibge","ano","etapa"]
+              assert qa["individual_records_written"] is False
+              assert qa["publication_authorized"] is False
+              rows=list(csv.DictReader(tf.extractfile("municipio_ano.csv").read().decode("utf-8").splitlines(), delimiter=";"))
+              assert rows and set(rows[0])=={"codigo_ibge","ano","etapa","eventos","centavos"}
+              assert all(len(r["codigo_ibge"])==7 for r in rows)
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==hashlib.sha256(Path("build/federal-financial.tar.gz").read_bytes()).hexdigest()
+          print("R2 aggregate readback passed:", len(rows), "municipality-year-stage rows")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sp645-transferegov-financial-qa
+          path: build/federal-financial/qa.json
+          retention-days: 90
+          if-no-files-found: warn

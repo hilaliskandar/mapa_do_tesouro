@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "timezone": "America/Sao_Paulo",
+  "scope": "Fontes oficiais federais de transferências para a plataforma SP645",
+  "sources": [
+    {
+      "id": "transferegov_obrasgov_api_metadata",
+      "cadence": "daily",
+      "local_time": "09:15",
+      "action": "metadata_probe",
+      "workflow": ".github/workflows/source-transferegov-obrasgov-metadata.yml",
+      "process_level_queries": false,
+      "updates_platform_data": false
+    },
+    {
+      "id": "transferegov_financial_aggregates_sp645",
+      "cadence": "weekly",
+      "weekday": "Wednesday",
+      "local_time": "12:00",
+      "action": "aggregate_and_stage",
+      "workflow": ".github/workflows/sp645-transferegov-financial.yml",
+      "aggregate_grain": ["codigo_ibge", "ano", "etapa"],
+      "process_level_queries": false,
+      "individual_records_persisted": false,
+      "canonical_catalog_update": false,
+      "automatic_publication": false
+    }
+  ]
+}

@@ -80,6 +80,7 @@ def test_production_workflow_loads_pinned_support_catalog_from_dispatch_commit()
     assert "data/catalogs/administrative_universes_sp_2026.yml" in workflow
     assert "pipeline/build/build_sp645_private_site.py" in workflow
     assert "pipeline/build/export_sp645_transferegov_financial.py" in workflow
+    assert "governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv" in workflow
     assert (ROOT / "pipeline" / "build" / "export_sp645_transferegov_financial.py").is_file()
     assert "persist-credentials: false" in workflow
     assert "assert len(objects) == 15" in workflow

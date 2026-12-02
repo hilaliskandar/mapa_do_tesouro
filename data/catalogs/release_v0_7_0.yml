@@ -89,5 +89,7 @@ deployment:
       cause: main_missing_transferegov_exporter_support_input
     - run_id: 46891189201
       cause: release_tag_missing_sp645_territorial_dimension
+    - run_id: 46892354020
+      cause: api_v2_qa_rejected_new_ra_rg_universes
   support_catalog_recovery: pending_merge_and_retry
   rmrp_territory_default: false

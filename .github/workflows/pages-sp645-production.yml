@@ -57,7 +57,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: build/production-support
-          sparse-checkout: data/catalogs/tcesp_investimentos_r2_2023_2025.json
+          sparse-checkout: |
+            data/catalogs/tcesp_investimentos_r2_2023_2025.json
+            data/catalogs/administrative_universes_sp_2026.yml
+            pipeline/build/build_sp645_private_site.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -78,7 +81,17 @@ jobs:
           target = pathlib.Path("data/catalogs/tcesp_investimentos_r2_2023_2025.json")
           target.parent.mkdir(parents=True, exist_ok=True)
           shutil.copyfile(source, target)
-          print(f"validated_tcesp_catalog_objects={len(objects)} source_commit=${{ github.sha }}")
+          for relative in (
+              "data/catalogs/administrative_universes_sp_2026.yml",
+              "pipeline/build/build_sp645_private_site.py",
+          ):
+              support = pathlib.Path("build/production-support") / relative
+              if not support.is_file():
+                  raise SystemExit(f"Missing production support input: {relative}")
+              destination = pathlib.Path(relative)
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(support, destination)
+          print(f"validated_tcesp_catalog_objects={len(objects)}; installed_ra_rg_catalog_and_build; source_commit=${{ github.sha }}")
           PYCODE
 
       - uses: actions/setup-python@v5

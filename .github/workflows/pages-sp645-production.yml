@@ -61,6 +61,7 @@ jobs:
             data/catalogs/tcesp_investimentos_r2_2023_2025.json
             data/catalogs/administrative_universes_sp_2026.yml
             pipeline/build/build_sp645_private_site.py
+            pipeline/build/export_sp645_transferegov_financial.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -84,6 +85,7 @@ jobs:
           for relative in (
               "data/catalogs/administrative_universes_sp_2026.yml",
               "pipeline/build/build_sp645_private_site.py",
+              "pipeline/build/export_sp645_transferegov_financial.py",
           ):
               support = pathlib.Path("build/production-support") / relative
               if not support.is_file():
@@ -91,7 +93,7 @@ jobs:
               destination = pathlib.Path(relative)
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(support, destination)
-          print(f"validated_tcesp_catalog_objects={len(objects)}; installed_ra_rg_catalog_and_build; source_commit=${{ github.sha }}")
+          print(f"validated_tcesp_catalog_objects={len(objects)}; installed_ra_rg_catalog_and_exporters; source_commit=${{ github.sha }}")
           PYCODE
 
       - uses: actions/setup-python@v5

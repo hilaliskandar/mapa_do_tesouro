@@ -16,6 +16,8 @@ class CalendarTests(unittest.TestCase):
     def test_cadence(self):
         a=self.summary["by_source_action"]
         self.assertEqual(a["transferegov:metadata_probe"],365)
+        self.assertEqual(a["transferegov:aggregate_refresh"],52)
+        self.assertEqual(a["obrasgov:metadata_probe"],365)
         for s in ("tcesp_receitas","tcesp_despesas"):
             self.assertEqual(a[s+":refresh"],12)
             self.assertEqual(a[s+":prior_year_probe"],4)
@@ -23,6 +25,15 @@ class CalendarTests(unittest.TestCase):
             self.assertTrue(all(d.weekday()==1 and 21<=d.day<=27 for d in dates))
         self.assertEqual(a["territorial_dimensions:probe"],4)
         self.assertEqual(a["finbra_dca:historical_probe"],4)
+    def test_federal_sources_exclude_individual_process_queries(self):
+        federal={s["id"]:s for s in self.c["sources"] if s["id"] in {"transferegov","obrasgov"}}
+        self.assertEqual(set(federal),{"transferegov","obrasgov"})
+        self.assertFalse(federal["transferegov"]["enabled"])
+        self.assertEqual({r["action"] for r in federal["transferegov"]["schedule"]},{"metadata_probe","aggregate_refresh"})
+        self.assertIn("aggregate_only_collector",federal["transferegov"]["implementation"])
+        self.assertFalse(federal["obrasgov"]["enabled"])
+        self.assertEqual({r["action"] for r in federal["obrasgov"]["schedule"]},{"metadata_probe"})
+        self.assertIn("aggregate_data_refresh_contract_pending",federal["obrasgov"]["implementation"])
     def test_leap(self):
         x=plan(self.c,dt.date(2028,2,28),dt.date(2028,3,1))
         self.assertEqual(sum(t["source"]=="transferegov" for t in x),3)

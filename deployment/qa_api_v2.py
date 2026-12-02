@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
+import yaml
+
 EXPECTED_MUNICIPALITIES = 645
 EXPECTED_UNIVERSE_MEMBERS = {
     "SP_645": 645, "TIC_TIM_30": 30, "CIDADES_MEDIAS": 33,
@@ -13,6 +15,24 @@ EXPECTED_UNIVERSE_MEMBERS = {
     "RM_SAO_PAULO": 39, "RM_VALE_PARAIBA_LITORAL_NORTE": 39,
 }
 STATES = ("observado", "ausente", "nao_aplicavel", "em_revisao", "sem_registro")
+
+
+def expected_universe_members():
+    expected = dict(EXPECTED_UNIVERSE_MEMBERS)
+    catalog_path = (
+        Path(__file__).resolve().parents[1]
+        / "data" / "catalogs" / "administrative_universes_sp_2026.yml"
+    )
+    catalog = yaml.safe_load(catalog_path.read_text(encoding="utf-8"))
+    administrative = catalog.get("universes", [])
+    if len(administrative) != 59:
+        raise ValueError(f"Expected 59 administrative universes, got {len(administrative)}")
+    regions = {item["id"]: int(item["municipality_count"]) for item in administrative}
+    if (sum(key.startswith("RA_SEADE_") for key in regions) != 16 or
+            sum(key.startswith("RG_SEADE_") for key in regions) != 43):
+        raise ValueError("Administrative universe catalog must contain 16 RA and 43 RG")
+    expected.update(regions)
+    return expected
 
 
 def load(path):
@@ -61,7 +81,8 @@ def validate_v2(site):
         if ficha["municipality"]["codigo_ibge"] != code:
             raise ValueError(f"Wrong municipality content: {code}")
     groups = {x["universo_id"]: x["member_count"] for x in universes}
-    if groups != EXPECTED_UNIVERSE_MEMBERS:
+    expected_groups = expected_universe_members()
+    if groups != expected_groups:
         raise ValueError(f"Wrong regional universe composition: {groups}")
     for universe_id, size in groups.items():
         folder = root / "universes" / universe_id

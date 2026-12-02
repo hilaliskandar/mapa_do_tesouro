@@ -34,6 +34,13 @@ scope:
       first_scheduled_run: 2026-12-02
       data_refresh: false
       process_level_queries: false
+      initial_scheduled_probe:
+        run_id: 46866211272
+        event: schedule
+        completed_at_utc: "2026-12-02T10:56:24Z"
+        status: passed
+        endpoints_passed: 3
+        artifact_id: 15596217436
     automatic_publication: false
 evidence:
   release:

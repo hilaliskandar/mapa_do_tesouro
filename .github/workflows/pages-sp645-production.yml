@@ -63,6 +63,7 @@ jobs:
             pipeline/build/build_sp645_private_site.py
             pipeline/build/export_sp645_transferegov_financial.py
             governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv
+            deployment/qa_api_v2.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -88,6 +89,7 @@ jobs:
               "pipeline/build/build_sp645_private_site.py",
               "pipeline/build/export_sp645_transferegov_financial.py",
               "governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv",
+              "deployment/qa_api_v2.py",
           ):
               support = pathlib.Path("build/production-support") / relative
               if not support.is_file():
@@ -95,7 +97,7 @@ jobs:
               destination = pathlib.Path(relative)
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copyfile(support, destination)
-          print(f"validated_tcesp_catalog_objects={len(objects)}; installed_ra_rg_catalog_and_federal_inputs; source_commit=${{ github.sha }}")
+          print(f"validated_tcesp_catalog_objects={len(objects)}; installed_ra_rg_catalog_federal_inputs_and_qa; source_commit=${{ github.sha }}")
           PYCODE
 
       - uses: actions/setup-python@v5

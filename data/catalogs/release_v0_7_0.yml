@@ -83,5 +83,7 @@ deployment:
       cause: release_tag_missing_pinned_tcesp_r2_catalog
     - run_id: 46887096463
       cause: release_tag_missing_ra_rg_universe_catalogs
+    - run_id: 46888721424
+      cause: release_tag_missing_transferegov_aggregate_exporter
   support_catalog_recovery: pending_merge_and_retry
   rmrp_territory_default: false

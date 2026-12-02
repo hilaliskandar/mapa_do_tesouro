@@ -211,10 +211,10 @@
     {
       "id": "transferegov",
       "reference_period": "continuous",
-      "check_cadence": "daily lightweight; weekly Wednesday ingestion",
-      "window": "open instruments and financial events; quarterly historical reconciliation",
-      "trigger": "new or changed record or file",
-      "implementation": "migration_validation_required",
+      "check_cadence": "daily API metadata; weekly aggregate staging",
+      "window": "SP645 municipality-proponent/year/stage aggregate; no individual records in output",
+      "trigger": "API metadata change or scheduled aggregate staging",
+      "implementation": "aggregate_only_collector; first_scope_qa_pending",
       "schedule": [
         {
           "cadence": "daily",
@@ -226,13 +226,7 @@
           "cadence": "weekly",
           "weekday": 2,
           "months": null,
-          "action": "refresh"
-        },
-        {
-          "cadence": "quarterly",
-          "weekday": 2,
-          "months": null,
-          "action": "historical_probe"
+          "action": "aggregate_refresh"
         }
       ],
       "enabled": false
@@ -240,22 +234,16 @@
     {
       "id": "obrasgov",
       "reference_period": "variable",
-      "check_cadence": "weekly Thursday; monthly full inventory",
-      "window": "active and recently changed projects",
-      "trigger": "new or changed record; fallback snapshot",
-      "implementation": "migration_validation_required",
+      "check_cadence": "daily API metadata and schema check",
+      "window": "official API availability and schema metadata; no project-level records",
+      "trigger": "API availability or schema change",
+      "implementation": "metadata_monitor_active; aggregate_data_refresh_contract_pending",
       "schedule": [
         {
-          "cadence": "weekly",
-          "weekday": 3,
+          "cadence": "daily",
+          "weekday": null,
           "months": null,
-          "action": "probe"
-        },
-        {
-          "cadence": "monthly",
-          "weekday": 3,
-          "months": null,
-          "action": "inventory"
+          "action": "metadata_probe"
         }
       ],
       "enabled": false
@@ -394,12 +382,17 @@
     "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp101.htm",
     "https://siconfi.tesouro.gov.br/",
     "https://www.gov.br/transferegov/pt-br/ferramentas-gestao/api-de-dados-abertos-transferegov.br",
-    "https://www.gov.br/transferegov/pt-br/comunicados/comunicados-gerais/2026/comunicado-no-23-2026-do-portal-do-transferegov.br"
+    "https://www.gov.br/transferegov/pt-br/comunicados/comunicados-gerais/2026/comunicado-no-23-2026-do-portal-do-transferegov.br",
+    "https://api-publica.transferegov.gestao.gov.br/parcerias/openapi.json",
+    "https://api-publica.transferegov.gestao.gov.br/discricionarias/openapi.json",
+    "https://api-publica.obrasgov.gestao.gov.br/obras/openapi.json"
   ],
   "evidence": {
     "siconfi_2026_run": 45804816212,
     "tcesp_rmrp_refresh_run": 45858905499,
-    "tcesp_rmrp_refresh_coverage_key": "tcesp/rmrp/2026/refresh/run_45858905499/coverage_b7e61233879fdaab9cd04a6c8655400f23b2b1c212b3a356837614029a92e90e.json"
+    "tcesp_rmrp_refresh_coverage_key": "tcesp/rmrp/2026/refresh/run_45858905499/coverage_b7e61233879fdaab9cd04a6c8655400f23b2b1c212b3a356837614029a92e90e.json",
+    "transfer_api_metadata_probe_run": 46636105721,
+    "transfer_api_metadata_probe_artifact_id": 15479934441
   },
   "schedule_notes": "ISO-like Python weekday Monday=0; monthly first designated weekday; quarterly Jan/Apr/Jul/Oct; monthly_after20 first designated weekday strictly after day 20. Official fiscal deadlines are not yet ingested; deadline-relative rules deferred."
 }

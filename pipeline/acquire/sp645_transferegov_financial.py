@@ -1,70 +1,190 @@
-"""Statewide financial event staging, by proponent; no personal payee fields."""
-import argparse,collections,csv,datetime,decimal,json,sqlite3
+"""Aggregate public Transferegov financial events by municipality/year/stage.
+
+The routine may read source rows to form the approved aggregate, but it writes
+no proposal, agreement, event, or payment-level records to staging or R2.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import datetime
+import decimal
+import json
 from pathlib import Path
+from typing import Iterable, Mapping
+
 from pipeline.acquire.inv_sp645_transferegov_new_source_layout import acquire
 from pipeline.acquire.inv_sp645_proponent_obrasgov_regional_coverage import read
-p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);a=p.parse_args()
-root=a.out;root.mkdir(parents=True,exist_ok=True)
-with open("governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv",encoding="utf-8-sig") as f:geo={r["codigo_ibge"]:r for r in csv.DictReader(f,delimiter=";")}
-assert len(geo)==645
-meta={};counts=collections.Counter()
-def source(name,required):
-    path,meta[name]=acquire(root,name,650)
-    for row in read(path,required):
-        counts[name+"_national"]+=1
-        yield row
-    path.unlink()
-def cents(s):
-    s=s.strip()
-    if "," in s:s=s.replace(".","").replace(",",".")
-    x=decimal.Decimal(s)
-    assert x.is_finite() and x*100==(x*100).to_integral_value()
-    return int(x*100)
-def date(s):
-    for fmt in ("%d/%m/%Y","%Y-%m-%d","%d/%m/%Y %H:%M:%S"):
-        try:return datetime.datetime.strptime(s.strip(),fmt).date().isoformat()
-        except ValueError:pass
+
+
+STAGES = (
+    ("desembolso", "siconv_desembolso", "ID_DESEMBOLSO", ("DATA_DESEMBOLSO",), ("VL_DESEMBOLSADO",)),
+    ("pagamento", "siconv_pagamento", "NR_MOV_FIN", ("DATA_PAG",), ("VL_PAGO",)),
+)
+
+
+def cents(value: str) -> int:
+    value = value.strip()
+    if "," in value:
+        value = value.replace(".", "").replace(",", ".")
+    amount = decimal.Decimal(value)
+    if not amount.is_finite() or amount * 100 != (amount * 100).to_integral_value():
+        raise ValueError("invalid currency value")
+    return int(amount * 100)
+
+
+def parse_date(value: str) -> datetime.date:
+    for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d/%m/%Y %H:%M:%S"):
+        try:
+            return datetime.datetime.strptime(value.strip(), fmt).date()
+        except ValueError:
+            pass
     raise ValueError("unrecognized date format")
-def field(row,names):
-    found=[k for k in names if k in row]
-    if len(found)!=1:raise ValueError("schema field ambiguous/missing: "+str(names)+" available="+str(list(row)))
+
+
+def field(row: Mapping[str, str], names: tuple[str, ...]) -> str:
+    found = [name for name in names if name in row]
+    if len(found) != 1:
+        raise ValueError(f"schema field ambiguous/missing: {names}")
     return row[found[0]]
-proposals={}
-for r in source("siconv_proposta",{"ID_PROPOSTA","COD_MUNIC_IBGE","UF_PROPONENTE"}):
-    code=r["COD_MUNIC_IBGE"].strip();k=r["ID_PROPOSTA"].strip()
-    if code not in geo or not k:continue
-    assert r["UF_PROPONENTE"].strip()=="SP" and (k not in proposals or proposals[k]==code)
-    proposals[k]=code
-conv={}
-for r in source("siconv_convenio",{"ID_PROPOSTA","NR_CONVENIO"}):
-    code=proposals.get(r["ID_PROPOSTA"].strip());k=r["NR_CONVENIO"].strip()
-    if not code or not k:continue
-    assert k not in conv or conv[k]==code
-    conv[k]=code
-db=sqlite3.connect(root/"financial.sqlite")
-db.executescript("CREATE TABLE convenio(numero TEXT PRIMARY KEY,ibge TEXT NOT NULL); CREATE TABLE event(stage TEXT NOT NULL,id TEXT NOT NULL,convenio TEXT NOT NULL REFERENCES convenio(numero),date TEXT NOT NULL,cents INTEGER NOT NULL,kind TEXT NOT NULL,source_row INTEGER NOT NULL,PRIMARY KEY(stage,id)); CREATE INDEX event_convenio ON event(convenio);")
-db.execute("PRAGMA foreign_keys=ON")
-db.executemany("INSERT INTO convenio VALUES(?,?)",sorted(conv.items()))
-for stage,name,idcol,dates,values in [
-    ("desembolso","siconv_desembolso","ID_DESEMBOLSO",("DATA_DESEMBOLSO",),("VL_DESEMBOLSADO",)),
-    ("pagamento","siconv_pagamento","NR_MOV_FIN",("DATA_PAG",),("VL_PAGO",))]:
-    for r in source(name,{"NR_CONVENIO",idcol}):
-        k=r["NR_CONVENIO"].strip()
-        if k not in conv:continue
-        ident=r[idcol].strip();assert ident
-        d=date(field(r,dates));v=cents(field(r,values))
-        kind=r.get("TP_MOV_FINANCEIRA","").strip() if stage=="pagamento" else "desembolso_ao_convenente"
-        db.execute("INSERT INTO event VALUES(?,?,?,?,?,?,?)",(stage,ident,k,d,v,kind,counts[name+"_national"]))
-        counts[stage+"_selected"]+=1
-    db.commit()
-    print("FEDERAL_STAGE",stage,counts[stage+"_selected"],flush=True)
-assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
-assert not db.execute("PRAGMA foreign_key_check").fetchall()
-with (root/"municipio_ano.csv").open("w",encoding="utf-8",newline="") as f:
-    w=csv.writer(f,delimiter=";");w.writerow(["codigo_ibge","ano","estagio","tipo","eventos","centavos"])
-    w.writerows(db.execute("SELECT c.ibge,substr(e.date,1,4),e.stage,e.kind,count(*),sum(e.cents) FROM event e JOIN convenio c ON c.numero=e.convenio GROUP BY 1,2,3,4 ORDER BY 1,2,3,4"))
-summary=[dict(zip(("stage","events","municipalities","instruments","cents","negative","zero"),r)) for r in db.execute("SELECT e.stage,count(*),count(distinct c.ibge),count(distinct e.convenio),sum(e.cents),sum(e.cents<0),sum(e.cents=0) FROM event e JOIN convenio c ON c.numero=e.convenio GROUP BY e.stage")]
-db.close()
-qa={"sources":meta,"counts":dict(counts),"proposals":len(proposals),"convenios":len(conv),"summary":summary,"territorial_role":"proponent","publication_authorized":False,"not_additive":True,"natureza_capital_pago":None}
-(root/"qa.json").write_text(json.dumps(qa,ensure_ascii=False,indent=2))
-print("SP645_FEDERAL_FINANCIAL_QA",json.dumps(qa,ensure_ascii=False),flush=True)
+
+
+def proposal_municipalities(rows: Iterable[Mapping[str, str]], geo: set[str]) -> tuple[dict[str, str], int]:
+    proposals: dict[str, str] = {}
+    national_rows = 0
+    for row in rows:
+        national_rows += 1
+        code = row["COD_MUNIC_IBGE"].strip()
+        proposal_id = row["ID_PROPOSTA"].strip()
+        if code not in geo or not proposal_id:
+            continue
+        if row["UF_PROPONENTE"].strip() != "SP":
+            raise ValueError("SP municipality mapped to non-SP proponent")
+        if proposal_id in proposals and proposals[proposal_id] != code:
+            raise ValueError("proposal maps to multiple municipalities")
+        proposals[proposal_id] = code
+    return proposals, national_rows
+
+
+def agreement_municipalities(
+    rows: Iterable[Mapping[str, str]], proposals: Mapping[str, str]
+) -> tuple[dict[str, str], int]:
+    agreements: dict[str, str] = {}
+    national_rows = 0
+    for row in rows:
+        national_rows += 1
+        municipality = proposals.get(row["ID_PROPOSTA"].strip())
+        agreement_id = row["NR_CONVENIO"].strip()
+        if municipality is None or not agreement_id:
+            continue
+        if agreement_id in agreements and agreements[agreement_id] != municipality:
+            raise ValueError("agreement maps to multiple municipalities")
+        agreements[agreement_id] = municipality
+    return agreements, national_rows
+
+
+def aggregate_stage_rows(
+    rows: Iterable[Mapping[str, str]], agreements: Mapping[str, str], stage: str,
+    id_column: str, date_columns: tuple[str, ...], value_columns: tuple[str, ...],
+) -> tuple[collections.Counter, dict[str, int]]:
+    """Return grouped totals and transient row counts; retain no source identifiers."""
+    grouped: collections.Counter = collections.Counter()
+    counts = collections.Counter()
+    for row in rows:
+        counts["national_rows"] += 1
+        municipality = agreements.get(row["NR_CONVENIO"].strip())
+        if municipality is None:
+            counts["unmatched_rows"] += 1
+            continue
+        if not row.get(id_column, "").strip():
+            raise ValueError("source event is missing its required identifier")
+        year = parse_date(field(row, date_columns)).year
+        amount = cents(field(row, value_columns))
+        grouped[(municipality, year, stage, "events")] += 1
+        grouped[(municipality, year, stage, "cents")] += amount
+        counts["matched_rows"] += 1
+    return grouped, dict(counts)
+
+
+def write_aggregates(path: Path, grouped: Mapping[tuple, int]) -> int:
+    keys = sorted({key[:3] for key in grouped})
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter=";")
+        writer.writerow(["codigo_ibge", "ano", "etapa", "eventos", "centavos"])
+        for municipality, year, stage in keys:
+            writer.writerow([
+                municipality, year, stage,
+                grouped[(municipality, year, stage, "events")],
+                grouped[(municipality, year, stage, "cents")],
+            ])
+    return len(keys)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    root = args.out
+    root.mkdir(parents=True, exist_ok=True)
+
+    with open(
+        "governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv",
+        encoding="utf-8-sig",
+    ) as stream:
+        geo = {row["codigo_ibge"] for row in csv.DictReader(stream, delimiter=";")}
+    if len(geo) != 645:
+        raise ValueError(f"expected 645 municipalities; received {len(geo)}")
+
+    sources: dict[str, dict] = {}
+    def source(name: str, required: set[str]):
+        path, sources[name] = acquire(root, name, 650)
+        try:
+            yield from read(path, required)
+        finally:
+            path.unlink(missing_ok=True)
+
+    proposals, proposal_rows = proposal_municipalities(
+        source("siconv_proposta", {"ID_PROPOSTA", "COD_MUNIC_IBGE", "UF_PROPONENTE"}), geo
+    )
+    agreements, agreement_rows = agreement_municipalities(
+        source("siconv_convenio", {"ID_PROPOSTA", "NR_CONVENIO"}), proposals
+    )
+
+    grouped: collections.Counter = collections.Counter()
+    stage_counts: dict[str, dict[str, int]] = {}
+    for stage, dataset, id_column, date_columns, value_columns in STAGES:
+        totals, counts = aggregate_stage_rows(
+            source(dataset, {"NR_CONVENIO", id_column}), agreements, stage,
+            id_column, date_columns, value_columns,
+        )
+        grouped.update(totals)
+        stage_counts[stage] = counts
+        print("FEDERAL_STAGE_AGGREGATE", stage, counts.get("matched_rows", 0), flush=True)
+
+    aggregate_path = root / "municipio_ano.csv"
+    aggregate_rows = write_aggregates(aggregate_path, grouped)
+    qa = {
+        "source_metadata": sources,
+        "national_source_rows": {
+            "siconv_proposta": proposal_rows,
+            "siconv_convenio": agreement_rows,
+            **{f"{stage}_source_rows": counts.get("national_rows", 0)
+               for stage, counts in stage_counts.items()},
+        },
+        "matched_aggregate_rows_by_stage": stage_counts,
+        "aggregate_rows": aggregate_rows,
+        "aggregate_grain": ["codigo_ibge", "ano", "etapa"],
+        "output_file": aggregate_path.name,
+        "individual_records_written": False,
+        "publication_authorized": False,
+        "stages_additive": False,
+        "spatial_meaning": "municipality_proponent_not_physical_project_location",
+    }
+    (root / "qa.json").write_text(json.dumps(qa, ensure_ascii=False, indent=2) + "\n")
+    print("SP645_TRANSFEREGOV_AGGREGATE_QA", json.dumps(qa, ensure_ascii=False), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -73,11 +73,25 @@ release_gates:
   production_workflow_contract_ci: passed
   review_and_merge: complete
   release_created_from_main: complete
-  production_build_and_remote_qa: pending_manual_release
+  production_build_and_remote_qa: passed
 deployment:
-  production_promoted: false
+  production_promoted: true
   production_requires_manual_statewide_workflow: true
-  manual_dispatch_state: failed_before_deploy
+  production_release_tag: v0.7.0
+  production_code_commit: b58c33feab353548740d243a49b29665084d5551
+  production_support_commit: 00b84e01069d13ba593cdb89a6e1f6d5dc1b793d
+  production_workflow_run: 46894954935
+  production_workflow_run_url: https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935
+  production_artifact_id: 15612260482
+  production_artifact_archive_sha256: 7fd6157043869fb94e0610e275d4b08f3bf3e022224d8ff3cc11de9fa50b209a
+  production_url: https://finbra-tic-tim-referencia.pages.dev
+  manual_dispatch_state: succeeded
+  production_qa:
+    candidate: passed
+    remote_site: passed
+    tcesp_apis_and_territorial_packages: passed
+    transferegov_aggregates: passed
+    territorial_universes: [municipality, RA, RG, RM, AU]
   failure_history:
     - run_id: 46884632592
       cause: release_tag_missing_pinned_tcesp_r2_catalog
@@ -91,5 +105,5 @@ deployment:
       cause: release_tag_missing_sp645_territorial_dimension
     - run_id: 46892354020
       cause: api_v2_qa_rejected_new_ra_rg_universes
-  support_catalog_recovery: pending_merge_and_retry
+  support_catalog_recovery: complete
   rmrp_territory_default: false

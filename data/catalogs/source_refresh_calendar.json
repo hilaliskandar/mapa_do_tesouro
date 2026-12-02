@@ -214,7 +214,7 @@
       "check_cadence": "daily API metadata; weekly aggregate staging",
       "window": "SP645 municipality-proponent/year/stage aggregate; no individual records in output",
       "trigger": "API metadata change or scheduled aggregate staging",
-      "implementation": "aggregate_only_collector; first_scope_qa_pending",
+      "implementation": "aggregate_only_staging_verified; recurring_schedule_pending",
       "schedule": [
         {
           "cadence": "daily",
@@ -392,7 +392,12 @@
     "tcesp_rmrp_refresh_run": 45858905499,
     "tcesp_rmrp_refresh_coverage_key": "tcesp/rmrp/2026/refresh/run_45858905499/coverage_b7e61233879fdaab9cd04a6c8655400f23b2b1c212b3a356837614029a92e90e.json",
     "transfer_api_metadata_probe_run": 46636105721,
-    "transfer_api_metadata_probe_artifact_id": 15479934441
+    "transfer_api_metadata_probe_artifact_id": 15479934441,
+    "transferegov_aggregate_staging_run": 46874752622,
+    "transferegov_aggregate_staging_artifact_id": 15599992924,
+    "transferegov_aggregate_staging_r2_key": "sp_645/federal/transferegov/financial/staging/run_46874752622/c077545bd26021e323d014e9630ec268487fcba96794f06cbbc9c7e2ac37c90c.tar.gz",
+    "transferegov_aggregate_staging_sha256": "c077545bd26021e323d014e9630ec268487fcba96794f06cbbc9c7e2ac37c90c",
+    "transferegov_aggregate_rows": 16662
   },
   "schedule_notes": "ISO-like Python weekday Monday=0; monthly first designated weekday; quarterly Jan/Apr/Jul/Oct; monthly_after20 first designated weekday strictly after day 20. Official fiscal deadlines are not yet ingested; deadline-relative rules deferred."
 }

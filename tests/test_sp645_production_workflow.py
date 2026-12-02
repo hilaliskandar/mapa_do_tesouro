@@ -66,3 +66,17 @@ def test_integration_candidate_manifest_cannot_create_automatic_release():
     assert "STATUS=\"$(sed -n 's/^status:[[:space:]]*//p' \"$MANIFEST\")\"" in workflow
     assert "approved|approved_for_release" in workflow
     assert "steps.version.outputs.skip != 'true'" in workflow
+
+
+def test_production_workflow_loads_pinned_support_catalog_from_dispatch_commit():
+    workflow = (ROOT / ".github" / "workflows" / "pages-sp645-production.yml").read_text(
+        encoding="utf-8"
+    )
+    support = workflow.index("Install and validate pinned TCESP support catalog")
+    rebuild = workflow.index("deployment/rebuild_tcesp_r2.py --core-db build/sp645_production.sqlite")
+    assert "ref: ${{ github.sha }}" in workflow
+    assert "path: build/production-support" in workflow
+    assert "sparse-checkout: data/catalogs/tcesp_investimentos_r2_2023_2025.json" in workflow
+    assert "persist-credentials: false" in workflow
+    assert "assert len(objects) == 15" in workflow
+    assert support < rebuild

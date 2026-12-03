@@ -1,14 +1,12 @@
 name: Source refresh calendar dry run
 on:
   push:
-    branches: [integration/mapa-tesouro-unificado-20261127]
+    branches: [main]
     paths:
       - '.github/workflows/source-refresh-calendar-dry-run.yml'
       - 'data/catalogs/source_refresh_calendar.json'
       - 'pipeline/refresh_calendar.py'
-      - 'pipeline/refresh_ledger.py'
       - 'tests/test_refresh_calendar.py'
-      - 'tests/test_refresh_ledger.py'
   workflow_dispatch:
     inputs:
       start:

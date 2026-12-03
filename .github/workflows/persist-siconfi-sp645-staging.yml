@@ -65,10 +65,20 @@ jobs:
           print(f"source_run_id={run_id}")
           print(f"artifact={artifact}")
           PY
-      - name: Download the completed official-source artifact
+      - name: Download the completed RREO artifact
+        if: inputs.dataset == 'rreo'
         uses: actions/download-artifact@v4
         with:
-          name: gate-c-${{ inputs.dataset }}-sp645-${{ inputs.year }}
+          name: gate-c-rreo-rcl-sp645-${{ inputs.year }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: build/staging-input
+      - name: Download the completed RGF artifact
+        if: inputs.dataset == 'rgf'
+        uses: actions/download-artifact@v4
+        with:
+          name: gate-c-rgf-sp645-${{ inputs.year }}
           repository: ${{ github.repository }}
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}

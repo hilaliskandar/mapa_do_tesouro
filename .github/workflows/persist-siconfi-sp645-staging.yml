@@ -61,16 +61,16 @@ jobs:
               raise SystemExit("year must use four digits")
           artifact = f"gate-c-{dataset}-sp645-{year}"
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
-              out.write(f"ARTIFACT_NAME={artifact}\\n")
+              out.write(f"ARTIFACT_NAME={artifact}\n")
           print(f"source_run_id={run_id}")
           print(f"artifact={artifact}")
           PY
       - name: Download the completed official-source artifact
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.ARTIFACT_NAME }}
+          name: gate-c-${{ inputs.dataset }}-sp645-${{ inputs.year }}
           repository: ${{ github.repository }}
-          run-id: ${{ env.SOURCE_RUN_ID }}
+          run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: build/staging-input
       - name: Validate coverage and package candidate
@@ -125,7 +125,7 @@ jobs:
               "candidate_archive": str(archive),
               "publication_authorized": False,
           }
-          Path("build/staging-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+          Path("build/staging-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
           print(json.dumps(report, ensure_ascii=False))
           PY
       - name: Persist candidate to R2 and verify readback
@@ -135,7 +135,19 @@ jobs:
           REPORT_SHA="$(sha256sum build/staging-report.json | cut -d' ' -f1)"
           PREFIX="sp_645/municipal/siconfi/${DATASET}/${FISCAL_YEAR}/candidates/source_run_${SOURCE_RUN_ID}"
           ARCHIVE_KEY="${PREFIX}/${ARCHIVE_SHA}.tar.gz"
+          export ARCHIVE_SHA ARCHIVE_KEY
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("build/staging-report.json")
+          report=json.loads(p.read_text(encoding="utf-8"))
+          report["candidate_archive_sha256"]=__import__("os").environ["ARCHIVE_SHA"]
+          report["candidate_r2_key"]=__import__("os").environ["ARCHIVE_KEY"]
+          p.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          PY
+          REPORT_SHA="$(sha256sum build/staging-report.json | cut -d' ' -f1)"
           REPORT_KEY="${PREFIX}/qa_${REPORT_SHA}.json"
+          export REPORT_SHA REPORT_KEY
           python deployment/upload_r2_source.py --source build/siconfi-staging-candidate.tar.gz --object-key "$ARCHIVE_KEY" --expected-sha256 "$ARCHIVE_SHA" --content-type application/gzip
           python deployment/download_r2_source.py --object-key "$ARCHIVE_KEY" --output build/readback.tar.gz --expected-sha256 "$ARCHIVE_SHA"
           python deployment/upload_r2_source.py --source build/staging-report.json --object-key "$REPORT_KEY" --expected-sha256 "$REPORT_SHA" --content-type application/json
@@ -148,11 +160,6 @@ jobs:
           assert report["municipalities_requested"] == 645
           print(json.dumps({"archive_key":os.environ["ARCHIVE_KEY"],"report_key":os.environ["REPORT_KEY"],"archive_sha256":os.environ["ARCHIVE_SHA"],"report_sha256":os.environ["REPORT_SHA"],"publication_authorized":False},ensure_ascii=False))
           PY
-        env:
-          ARCHIVE_SHA: ${{ env.ARCHIVE_SHA }}
-          REPORT_SHA: ${{ env.REPORT_SHA }}
-          ARCHIVE_KEY: ${{ env.ARCHIVE_KEY }}
-          REPORT_KEY: ${{ env.REPORT_KEY }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

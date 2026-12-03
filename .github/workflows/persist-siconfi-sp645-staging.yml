@@ -1,0 +1,162 @@
+name: Persist SICONFI SP645 staging artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Existing SICONFI staging artifact to persist"
+        required: true
+        type: choice
+        options:
+          - rreo
+          - rgf
+      source_run_id:
+        description: "GitHub Actions run ID that produced the artifact"
+        required: true
+        type: string
+      year:
+        description: "Fiscal year"
+        required: true
+        default: "2025"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: persist-siconfi-staging-${{ inputs.dataset }}-${{ inputs.source_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  persist-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATASET: ${{ inputs.dataset }}
+      SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+      FISCAL_YEAR: ${{ inputs.year }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_R2_BUCKET: financas-municipais-sp-canonico
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source run and choose artifact
+        run: |
+          python - <<'PY'
+          import os, re
+          dataset = os.environ["DATASET"]
+          run_id = os.environ["SOURCE_RUN_ID"]
+          year = os.environ["FISCAL_YEAR"]
+          if dataset not in {"rreo", "rgf"}:
+              raise SystemExit(f"Unsupported dataset: {dataset}")
+          if not re.fullmatch(r"[0-9]{1,20}", run_id):
+              raise SystemExit("source_run_id must be a numeric GitHub Actions run ID")
+          if not re.fullmatch(r"20[0-9]{2}", year):
+              raise SystemExit("year must use four digits")
+          artifact = f"gate-c-{dataset}-sp645-{year}"
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+              out.write(f"ARTIFACT_NAME={artifact}\\n")
+          print(f"source_run_id={run_id}")
+          print(f"artifact={artifact}")
+          PY
+      - name: Download the completed official-source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.SOURCE_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: build/staging-input
+      - name: Validate coverage and package candidate
+        run: |
+          python - <<'PY'
+          import json, os, tarfile
+          from pathlib import Path
+          root = Path("build/staging-input")
+          dataset = os.environ["DATASET"]
+          year = os.environ["FISCAL_YEAR"]
+          if dataset == "rreo":
+              manifest_path = root / "raw" / "rreo" / year / "manifests" / f"rreo-rcl-{year}.json"
+              expected = {"dataset": "RREO", "annex": "RREO-Anexo 03"}
+          else:
+              manifest_path = root / "raw" / "rgf" / year / "manifests" / f"rgf-01-05-{year}.json"
+              expected = {"dataset": "RGF", "annexes": ["RGF-Anexo 01", "RGF-Anexo 05"]}
+          if not manifest_path.is_file():
+              raise SystemExit(f"Missing source manifest: {manifest_path}")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          for key, value in expected.items():
+              if manifest.get(key) != value:
+                  raise SystemExit(f"Manifest mismatch for {key}: {manifest.get(key)!r}")
+          if manifest.get("year") != int(year):
+              raise SystemExit("Manifest year mismatch")
+          if manifest.get("municipalities_requested") != 645 or manifest.get("failed"):
+              raise SystemExit("Source artifact is not a clean SP645 acquisition")
+          norm = manifest["normalization"]
+          if norm.get("rows") != 645 or norm.get("issues") != 0:
+              raise SystemExit("Normalized output failed SP645 row/issue gate")
+          if dataset == "rgf" and manifest.get("expected_raw_files") != 1290:
+              raise SystemExit("RGF artifact does not contain the expected 1290 annex files")
+          if not (root / "normalized").is_dir():
+              raise SystemExit("Normalized CSV directory missing")
+          Path("build").mkdir(exist_ok=True)
+          archive = Path("build/siconfi-staging-candidate.tar.gz")
+          with tarfile.open(archive, "w:gz") as tar:
+              for path in sorted(root.rglob("*")):
+                  if path.is_file():
+                      tar.add(path, arcname=path.relative_to(root).as_posix())
+          report = {
+              "source": "SICONFI",
+              "dataset": dataset.upper(),
+              "year": int(year),
+              "source_run_id": os.environ["SOURCE_RUN_ID"],
+              "municipalities_requested": manifest["municipalities_requested"],
+              "completed_now": manifest["completed_now"],
+              "request_count": manifest["request_count"],
+              "failed_count": len(manifest["failed"]),
+              "normalization": norm,
+              "normalized_sha256": manifest["normalized_sha256"],
+              "raw_tree_sha256": manifest["raw_tree_sha256"],
+              "candidate_archive": str(archive),
+              "publication_authorized": False,
+          }
+          Path("build/staging-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\\n", encoding="utf-8")
+          print(json.dumps(report, ensure_ascii=False))
+          PY
+      - name: Persist candidate to R2 and verify readback
+        run: |
+          set -euo pipefail
+          ARCHIVE_SHA="$(sha256sum build/siconfi-staging-candidate.tar.gz | cut -d' ' -f1)"
+          REPORT_SHA="$(sha256sum build/staging-report.json | cut -d' ' -f1)"
+          PREFIX="sp_645/municipal/siconfi/${DATASET}/${FISCAL_YEAR}/candidates/source_run_${SOURCE_RUN_ID}"
+          ARCHIVE_KEY="${PREFIX}/${ARCHIVE_SHA}.tar.gz"
+          REPORT_KEY="${PREFIX}/qa_${REPORT_SHA}.json"
+          python deployment/upload_r2_source.py --source build/siconfi-staging-candidate.tar.gz --object-key "$ARCHIVE_KEY" --expected-sha256 "$ARCHIVE_SHA" --content-type application/gzip
+          python deployment/download_r2_source.py --object-key "$ARCHIVE_KEY" --output build/readback.tar.gz --expected-sha256 "$ARCHIVE_SHA"
+          python deployment/upload_r2_source.py --source build/staging-report.json --object-key "$REPORT_KEY" --expected-sha256 "$REPORT_SHA" --content-type application/json
+          python deployment/download_r2_source.py --object-key "$REPORT_KEY" --output build/readback-report.json --expected-sha256 "$REPORT_SHA"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report=json.loads(Path("build/readback-report.json").read_text(encoding="utf-8"))
+          assert report["publication_authorized"] is False
+          assert report["municipalities_requested"] == 645
+          print(json.dumps({"archive_key":os.environ["ARCHIVE_KEY"],"report_key":os.environ["REPORT_KEY"],"archive_sha256":os.environ["ARCHIVE_SHA"],"report_sha256":os.environ["REPORT_SHA"],"publication_authorized":False},ensure_ascii=False))
+          PY
+        env:
+          ARCHIVE_SHA: ${{ env.ARCHIVE_SHA }}
+          REPORT_SHA: ${{ env.REPORT_SHA }}
+          ARCHIVE_KEY: ${{ env.ARCHIVE_KEY }}
+          REPORT_KEY: ${{ env.REPORT_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: siconfi-${{ inputs.dataset }}-sp645-r2-staging-${{ inputs.source_run_id }}
+          path: build/staging-report.json
+          retention-days: 90
+          if-no-files-found: warn

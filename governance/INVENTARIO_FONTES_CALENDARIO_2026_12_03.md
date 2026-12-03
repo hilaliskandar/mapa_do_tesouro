@@ -10,11 +10,13 @@ A versão `v0.7.0` está publicada em `https://finbra-tic-tim-referencia.pages.d
 
 Há duas rotinas federais recorrentes na `main`: a sondagem diária de metadados Transferegov/ObrasGov, às 09h15 de São Paulo, e a agregação Transferegov semanal em staging, às quartas-feiras, às 12h de São Paulo. Os runs #46866211272 e #46874752622 concluíram com sucesso. A primeira rotina verifica três contratos OpenAPI; a segunda consulta a fonte e persiste agregados em staging com leitura de retorno por hash. Nenhuma delas promove dados automaticamente à produção.
 
+Também existe o `Gate B DCA Auto Orchestrator`, agendado de hora em hora, para processar uma fila seletiva de lacunas históricas DCA. O run #46933500346 concluiu com sucesso, com 0 ciclos e fila vazia. Esse mecanismo não atualiza automaticamente a série corrente inteira e não substitui o calendário geral de atualização.
+
 ## Matriz de fontes
 
 | Nível e fonte | Consulta inicial e produto existente | Rotina ativa na `main` | Próximo gate de atualização |
 |---|---|---|---|
-| Municipal, FINBRA/Siconfi DCA | Série estadual 2013–2025 incorporada à base fiscal publicada; acervo e snapshots existentes | Calendário v0.3 contém sondagem proposta, ainda desabilitada; aquisição integral por exercício segue manual | Confirmar endpoint de entrega/retificação e cobertura; executar apenas períodos alterados em staging |
+| Municipal, FINBRA/Siconfi DCA | Série estadual 2013–2025 incorporada à base fiscal publicada; acervo e snapshots existentes | Orquestrador horário atende somente a fila de lacunas históricas; sondagem do calendário v0.3 desabilitada; atualização integral do exercício é manual | Confirmar detecção de nova entrega/retificação; separar atualização corrente da fila histórica e validar cobertura/hash em staging |
 | Municipal, Siconfi RREO e RGF | Fontes oficiais já usadas em séries e análises fiscais; cobertura varia por demonstrativo e exercício | Calendário v0.3 planeja sondagens semanais, desabilitadas até validar cobertura por anexo/período | Fixar anexos, períodos e cobertura elegível; só então executar sondagem de entrega e aquisição incremental |
 | Estadual, TCESP — investimentos e programas/ações | Pacotes de 2023–2025 reconstruídos e aprovados para 644 municípios; seleção territorial foi validada na release | Calendário v0.3 planeja sondagem mensal de metadados e verificação trimestral, ambas desabilitadas | Validar cadência e endpoint do conjunto estadual; testar atualização seletiva antes de habilitar staging recorrente |
 | Federal, Transferegov | Snapshot agregado incorporado à release; grão município proponente × ano × etapa | Agregação semanal em staging, quarta-feira às 12h; QA e readback R2; publicação automática desligada | Manter a agenda; comparar snapshot e cobertura; promover apenas por release aprovada |
@@ -29,7 +31,7 @@ O PR #253 foi mesclado em 03/12/2026 no commit `9acf2ed65db306dfc57c9b853a0ef96b
 
 O run #47107455283 passou com 7 testes e gerou o artefato 15718473151. A simulação anual de 2027 planejou 886 dias-fonte e 946 ações, com `dispatch_count=0`. As oito fontes permanecem `enabled: false`; os fluxos federais dedicados de metadados e agregação Transferegov continuam sendo os únicos agendamentos ativos. A simulação não consulta fontes nem cria snapshots.
 
-A persistência do ledger entre execuções ainda não foi restaurada à `main`, e DCA, RREO/RGF e TCESP ainda não executam aquisições recorrentes. Assim, o calendário geral está operacional como dry-run, mas ainda não como dispatcher de atualizações.
+A persistência do ledger do calendário geral ainda não foi conectada a armazenamento durável. DCA tem uma automação própria apenas para lacunas históricas; RREO/RGF e TCESP ainda não executam aquisições recorrentes. Assim, o calendário geral está operacional como dry-run, mas ainda não como dispatcher de atualizações.
 
 ## Sequência operacional
 

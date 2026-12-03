@@ -59,7 +59,7 @@ jobs:
               raise SystemExit("source_run_id must be a numeric GitHub Actions run ID")
           if not re.fullmatch(r"20[0-9]{2}", year):
               raise SystemExit("year must use four digits")
-          artifact = f"gate-c-{dataset}-sp645-{year}"
+          artifact = f"gate-c-rreo-rcl-sp645-{year}" if dataset == "rreo" else f"gate-c-rgf-sp645-{year}"
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
               out.write(f"ARTIFACT_NAME={artifact}\n")
           print(f"source_run_id={run_id}")

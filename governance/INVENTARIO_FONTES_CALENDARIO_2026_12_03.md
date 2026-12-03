@@ -14,28 +14,30 @@ Há duas rotinas federais recorrentes na `main`: a sondagem diária de metadados
 
 | Nível e fonte | Consulta inicial e produto existente | Rotina ativa na `main` | Próximo gate de atualização |
 |---|---|---|---|
-| Municipal, FINBRA/Siconfi DCA | Série estadual 2013–2025 incorporada à base fiscal publicada; acervo e snapshots existentes | Aquisição integral por exercício é manual; sem calendário recorrente integrado | Conferir entregas/retificações, atualizar somente exercícios alterados e validar cobertura e hash antes do staging |
-| Municipal, Siconfi RREO e RGF | Fontes oficiais já usadas em séries e análises fiscais; cobertura varia por demonstrativo e exercício | Coletores e workflows de aquisição/teste, sem dispatcher recorrente comum | Fixar o conjunto de anexos, períodos e cobertura municipal elegível; agendar sondagem de entrega antes de baixar |
-| Estadual, TCESP — investimentos e programas/ações | Pacotes de 2023–2025 reconstruídos e aprovados para 644 municípios; seleção territorial foi validada na release | Sem rotina de refresh periódico | Verificar publicação de novos exercícios/retificações; só reconstruir exercícios alterados e manter o corte municipal validado |
+| Municipal, FINBRA/Siconfi DCA | Série estadual 2013–2025 incorporada à base fiscal publicada; acervo e snapshots existentes | Calendário v0.3 contém sondagem proposta, ainda desabilitada; aquisição integral por exercício segue manual | Confirmar endpoint de entrega/retificação e cobertura; executar apenas períodos alterados em staging |
+| Municipal, Siconfi RREO e RGF | Fontes oficiais já usadas em séries e análises fiscais; cobertura varia por demonstrativo e exercício | Calendário v0.3 planeja sondagens semanais, desabilitadas até validar cobertura por anexo/período | Fixar anexos, períodos e cobertura elegível; só então executar sondagem de entrega e aquisição incremental |
+| Estadual, TCESP — investimentos e programas/ações | Pacotes de 2023–2025 reconstruídos e aprovados para 644 municípios; seleção territorial foi validada na release | Calendário v0.3 planeja sondagem mensal de metadados e verificação trimestral, ambas desabilitadas | Validar cadência e endpoint do conjunto estadual; testar atualização seletiva antes de habilitar staging recorrente |
 | Federal, Transferegov | Snapshot agregado incorporado à release; grão município proponente × ano × etapa | Agregação semanal em staging, quarta-feira às 12h; QA e readback R2; publicação automática desligada | Manter a agenda; comparar snapshot e cobertura; promover apenas por release aprovada |
 | Federal, ObrasGov | Primeira sondagem dos metadados oficiais e do contrato OpenAPI; 3/3 endpoints oficiais aprovados no run inicial | Sondagem diária às 09h15; sem coleta de registros ou integração de uma série de dados | Definir se há produto agregado da plataforma que justifique uma coleta inicial; até lá, monitorar disponibilidade e schema, sem consultas de detalhe de projetos/processos |
 | Apoio territorial, IBGE/SEADE | Catálogos e dimensões territoriais versionados usados na seleção por nome, código, RA, RG, RM e AU | Sem checagem periódica integrada | Verificar atualização de códigos, limites e composições antes de alterar o catálogo; preservar a versão territorial usada em cada pacote |
 
 **Interpretação do nível municipal:** as séries fiscais municipais da plataforma são declarações oficiais encaminhadas ao Siconfi. Não há, na release atual, um monitoramento abrangente de centenas de portais municipais independentes. O cadastro de cada fonte e sua rota de atualização devem refletir o produto efetivamente publicado.
 
-## Lacuna no calendário geral
+## Calendário geral após correção
 
-O catálogo geral versionado `data/catalogs/source_refresh_calendar.json`, o planejador `pipeline/refresh_calendar.py` e o ledger `pipeline/refresh_ledger.py` constam da branch de integração, mas não da `main`. Apesar disso, `.github/workflows/source-refresh-calendar-dry-run.yml` está na `main` e referencia esses caminhos ausentes; o gatilho `push` também aponta para a antiga branch de integração. Portanto, esse workflow não é hoje um calendário geral executável na linha de release. O dry-run documentado para 2027 comprova a branch de integração, não a operação corrente da `main`.
+O PR #253 foi mesclado em 03/12/2026 no commit `9acf2ed65db306dfc57c9b853a0ef96b74a7a9ee`. A `main` agora contém o catálogo v0.3 focado em oito fontes da plataforma, o planejador determinístico e o workflow de dry-run ligado à própria `main`. O catálogo da antiga branch de integração, com 18 fontes, não foi copiado em bloco.
 
-Esse calendário geral também não deve ser ativado como está: sua versão 0.2 contém 18 fontes desabilitadas, inclusive fontes auxiliares e trilhas não incorporadas à release. Primeiro é necessário selecionar as fontes efetivamente usadas no produto, reconciliar suas consultas iniciais e deixar clara a diferença entre sondagem, aquisição, staging e publicação.
+O run #47107455283 passou com 7 testes e gerou o artefato 15718473151. A simulação anual de 2027 planejou 886 dias-fonte e 946 ações, com `dispatch_count=0`. As oito fontes permanecem `enabled: false`; os fluxos federais dedicados de metadados e agregação Transferegov continuam sendo os únicos agendamentos ativos. A simulação não consulta fontes nem cria snapshots.
+
+A persistência do ledger entre execuções ainda não foi restaurada à `main`, e DCA, RREO/RGF e TCESP ainda não executam aquisições recorrentes. Assim, o calendário geral está operacional como dry-run, mas ainda não como dispatcher de atualizações.
 
 ## Sequência operacional
 
-1. Consolidar este inventário como catálogo canônico na `main`, com URL oficial, responsável pelo dado, produto/indicador alimentado, exercício/período, última consulta comprovada, cobertura, método e hash do snapshot.
+1. **Concluído:** consolidar catálogo v0.3 na `main`, restrito às fontes que alimentam a plataforma; manter desabilitadas as ações sem coletor/QA.
 2. Reaproveitar os dados e artefatos já persistidos. Não baixar novamente uma série histórica íntegra só para iniciar o calendário.
-3. Corrigir ou substituir o workflow geral de dry-run para que use apenas arquivos existentes na `main`; simular primeiro as fontes fiscais centrais e os dois fluxos federais já agendados.
+3. **Concluído:** restaurar o workflow de dry-run na `main` e validar a simulação anual de 2027; o plano gerado não executa consultas nem despachos.
 4. Generalizar a persistência durável do estado das tarefas e dos resultados de staging, usando a infraestrutura existente e chaves idempotentes. Uma falha ou resposta vazia deve preservar o último snapshot válido.
-5. Habilitar em staging, por fonte, as atualizações de DCA, RREO/RGF e TCESP depois de fixar cobertura e periodicidade oficial. Manter Transferegov no staging semanal existente e ObrasGov somente na sondagem até haver produto agregado definido.
-6. Manter a publicação separada do calendário: aquisição e QA automáticos não alteram a versão pública; a promoção continua pelo workflow formal de release, com validação dos dados e da interface.
+5. Fazer pilotos manuais em staging para DCA, RREO/RGF e TCESP, após confirmar cobertura, endpoints e cadência. Reaproveitar o staging semanal Transferegov; manter ObrasGov somente na sondagem até haver produto agregado definido.
+6. Habilitar a execução recorrente por fonte somente depois de persistência durável e QA do piloto. Manter aquisição e QA separados da publicação; a promoção continua pelo workflow formal de release.
 
 **Critério de conclusão:** a `main` contém um inventário executável e coerente com os dados da release; cada fonte tem consulta inicial e última versão rastreáveis; tarefas recorrentes não duplicam coletas; staging preserva snapshots e seus hashes; e nenhuma execução de atualização publica diretamente.

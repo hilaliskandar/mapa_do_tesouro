@@ -143,7 +143,7 @@ jobs:
           report=json.loads(p.read_text(encoding="utf-8"))
           report["candidate_archive_sha256"]=__import__("os").environ["ARCHIVE_SHA"]
           report["candidate_r2_key"]=__import__("os").environ["ARCHIVE_KEY"]
-          p.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          p.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
           REPORT_SHA="$(sha256sum build/staging-report.json | cut -d' ' -f1)"
           REPORT_KEY="${PREFIX}/qa_${REPORT_SHA}.json"

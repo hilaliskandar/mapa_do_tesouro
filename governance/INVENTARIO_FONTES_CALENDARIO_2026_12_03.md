@@ -43,3 +43,15 @@ A persistência do ledger entre execuções ainda não foi restaurada à `main`,
 6. Habilitar a execução recorrente por fonte somente depois de persistência durável e QA do piloto. Manter aquisição e QA separados da publicação; a promoção continua pelo workflow formal de release.
 
 **Critério de conclusão:** a `main` contém um inventário executável e coerente com os dados da release; cada fonte tem consulta inicial e última versão rastreáveis; tarefas recorrentes não duplicam coletas; staging preserva snapshots e seus hashes; e nenhuma execução de atualização publica diretamente.
+
+## Pilotos de coleta em staging — 03/12/2026
+
+Foram executadas consultas isoladas a fontes oficiais, com saída em diretório temporário local; nenhuma base publicada ou pacote de produção foi alterado.
+
+| Fonte e recorte | Resultado observado | Hash/limite |
+|---|---|---|
+| Siconfi RREO, Ribeirão Preto (3543402), exercício 2025, RREO Anexo 03 | 1 requisição; 1 registro normalizado; RCL observada; zero falhas e zero ocorrências de QA | CSV normalizado SHA-256: `58fb6de8e19093aeb988edb9fd8855143325bfc6b7a633b36ff52ed37e23fca3`; árvore bruta: `56cbcedfd212fae1c47331a0a8dcf477a570fcaaa1a381c2a0d3f023c89db06d` |
+| Siconfi RGF, Ribeirão Preto (3543402), exercício 2025, Anexos 01 e 05 | 2 requisições; 1 registro municipal normalizado; zero falhas e zero ocorrências de QA; 10 dos 11 campos fiscais mapeados tiveram valor observado no município | CSV normalizado SHA-256: `de0c6260482c8cff14fd9a3d4b42831e5425ecf76169d82295029722c6fd38c9`; árvore bruta: `83107398f3e5f6331cde26fda6e7a4462d6d79eb05db48c18721026c4d6a5c93`. O campo sem valor observado deve ser avaliado em amostra maior; não foi contado como erro pelo normalizador. |
+| TCESP, despesas municipais de Ribeirão Preto, exercício 2026 | ZIP oficial respondeu HTTP 200, atualizado em 02/12/2026 06h26 (São Paulo); 9.741.550 bytes; 113.817 linhas; os campos de programa e ação esperados estão presentes; meses 1–10; nenhuma linha com mês inválido | Fonte: `https://transparencia.tce.sp.gov.br/sites/default/files/csv/despesas-ribeirao-preto-2026.zip`; SHA-256: `92311cfffe7331598d334d769bc0d09fb80d6d7a868ca7abe21e248e6f7a01b1`. Esse arquivo não traz `codigo_municipio_ibge`; a identidade não foi confirmada neste piloto isolado e depende do manifesto anterior usado pelo coletor de atualização. |
+
+**Alcance:** os ensaios Siconfi verificam conectividade, resposta e normalização para um município; o ensaio TCESP verifica disponibilidade, esquema e cobertura mensal de um arquivo municipal. Eles não equivalem à validação integral SP645, à persistência durável em R2 ou à conciliação do manifesto de identidade TCESP. Por isso, permanecem desabilitadas as tarefas recorrentes de DCA, RREO/RGF e TCESP no calendário geral. Os pilotos confirmam a viabilidade técnica para avançar ao workflow controlado de staging já previsto, sem reaquisição histórica integral.

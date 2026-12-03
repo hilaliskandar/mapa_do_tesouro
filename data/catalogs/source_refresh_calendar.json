@@ -1,0 +1,221 @@
+{
+  "version": "0.3",
+  "status": "dry_run_only",
+  "timezone": "America/Sao_Paulo",
+  "scope": "Fontes oficiais que sustentam a plataforma SP645: demonstrativos fiscais municipais, dados TCESP de programas/ações, agregados federais de transferências e dimensões territoriais. Sem consultas a detalhes de processos individuais.",
+  "created": "2026-12-03",
+  "sources": [
+    {
+      "id": "finbra_dca",
+      "reference_period": "annual",
+      "provider": "SICONFI; declarações municipais",
+      "official_url": "https://apidatalake.tesouro.gov.br/docs/siconfi/",
+      "initial_consultation": "series 2013-2025 already incorporated in the published fiscal baseline",
+      "check_cadence": "weekly Feb-Jul; monthly Aug-Jan; quarterly historical revisions",
+      "window": "previous fiscal year and revisions",
+      "trigger": "new delivery, retification or source-version change",
+      "implementation": "statewide baseline persisted; recurring delivery probe not connected",
+      "schedule": [
+        {
+          "cadence": "weekly",
+          "weekday": 0,
+          "months": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "action": "delivery_probe"
+        },
+        {
+          "cadence": "monthly",
+          "weekday": 0,
+          "months": [
+            1,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "action": "delivery_probe"
+        },
+        {
+          "cadence": "quarterly",
+          "weekday": 0,
+          "months": null,
+          "action": "historical_probe"
+        }
+      ],
+      "enabled": false
+    },
+    {
+      "id": "siconfi_rreo",
+      "reference_period": "bimonthly",
+      "provider": "SICONFI; declarações municipais",
+      "official_url": "https://apidatalake.tesouro.gov.br/docs/siconfi/",
+      "initial_consultation": "official acquisition workflows and historical products exist; SP645 coverage must be resolved per annex and period",
+      "check_cadence": "weekly Monday",
+      "window": "current and previous reporting period; delivery/version changes",
+      "trigger": "new delivery or revised declaration",
+      "implementation": "collectors exist; recurring state-wide scheduler not connected",
+      "schedule": [
+        {
+          "cadence": "weekly",
+          "weekday": 0,
+          "months": null,
+          "action": "delivery_probe"
+        }
+      ],
+      "enabled": false
+    },
+    {
+      "id": "siconfi_rgf",
+      "reference_period": "four_monthly_or_semester",
+      "provider": "SICONFI; declarações municipais",
+      "official_url": "https://apidatalake.tesouro.gov.br/docs/siconfi/",
+      "initial_consultation": "official acquisition workflows and historical products exist; SP645 coverage must be resolved per annex and period",
+      "check_cadence": "weekly Monday",
+      "window": "current and previous reporting period; delivery/version changes",
+      "trigger": "new delivery or revised declaration",
+      "implementation": "collectors exist; recurring state-wide scheduler not connected",
+      "schedule": [
+        {
+          "cadence": "weekly",
+          "weekday": 0,
+          "months": null,
+          "action": "delivery_probe"
+        }
+      ],
+      "enabled": false
+    },
+    {
+      "id": "tcesp_programas_acoes",
+      "reference_period": "annual_or_multiannual",
+      "provider": "TCESP",
+      "official_url": "https://transparencia.tce.sp.gov.br/conjunto-de-dados",
+      "initial_consultation": "2023-2025 packages for 644 municipalities persisted and production-validated; municipality 3550308 excluded from this package",
+      "check_cadence": "monthly Tuesday metadata; annual refresh after confirmed source publication",
+      "window": "current package and newly published exercise or revision",
+      "trigger": "catalog/layout change or new annual source",
+      "implementation": "current package approved; recurring source check not connected",
+      "schedule": [
+        {
+          "cadence": "monthly",
+          "weekday": 1,
+          "months": null,
+          "action": "metadata_probe"
+        },
+        {
+          "cadence": "quarterly",
+          "weekday": 1,
+          "months": null,
+          "action": "prior_year_probe"
+        }
+      ],
+      "enabled": false
+    },
+    {
+      "id": "transferegov",
+      "reference_period": "continuous",
+      "provider": "Transferegov",
+      "official_url": "https://api-publica.transferegov.gestao.gov.br/parcerias/openapi.json",
+      "initial_consultation": "aggregate source snapshot incorporated; aggregate staging run 46874752622 passed with 16662 municipality-year-stage rows",
+      "check_cadence": "daily API metadata; weekly aggregate staging",
+      "window": "SP645 municipality-proponent/year/stage aggregate",
+      "trigger": "API metadata change or scheduled aggregate staging",
+      "implementation": "dedicated daily metadata and weekly aggregate staging workflows active; publication remains manual",
+      "schedule": [
+        {
+          "cadence": "daily",
+          "weekday": null,
+          "months": null,
+          "action": "metadata_probe"
+        },
+        {
+          "cadence": "weekly",
+          "weekday": 2,
+          "months": null,
+          "action": "aggregate_refresh"
+        }
+      ],
+      "managed_by": "dedicated_workflows",
+      "enabled": false
+    },
+    {
+      "id": "obrasgov",
+      "reference_period": "variable",
+      "provider": "ObrasGov",
+      "official_url": "https://api-publica.obrasgov.gestao.gov.br/obras/openapi.json",
+      "initial_consultation": "official OpenAPI metadata checked successfully in run 46866211272; no project-level dataset is integrated",
+      "check_cadence": "daily API metadata and schema check",
+      "window": "official API availability and schema metadata",
+      "trigger": "API availability or schema change",
+      "implementation": "daily metadata monitor active; no aggregate data-refresh contract",
+      "schedule": [
+        {
+          "cadence": "daily",
+          "weekday": null,
+          "months": null,
+          "action": "metadata_probe"
+        }
+      ],
+      "managed_by": "dedicated_workflows",
+      "enabled": false
+    },
+    {
+      "id": "capag_municipal",
+      "reference_period": "annual_snapshot",
+      "provider": "Tesouro Nacional",
+      "official_url": "https://www.tesourotransparente.gov.br/ckan/dataset/capag-municipios",
+      "initial_consultation": "official 2025-base snapshot incorporated in current fiscal products",
+      "check_cadence": "quarterly release probe",
+      "window": "latest official snapshot and revisions",
+      "trigger": "new official snapshot",
+      "implementation": "snapshot versioned; release monitoring not connected",
+      "schedule": [
+        {
+          "cadence": "quarterly",
+          "weekday": 3,
+          "months": null,
+          "action": "release_probe"
+        }
+      ],
+      "enabled": false
+    },
+    {
+      "id": "territorial_dimensions",
+      "reference_period": "eventual",
+      "provider": "IBGE/SEADE and official territorial catalogs",
+      "official_url": "https://www.ibge.gov.br/geociencias/organizacao-do-territorio",
+      "initial_consultation": "versioned municipal and RA/RG/RM/AU dimensions used in the production selector",
+      "check_cadence": "quarterly",
+      "window": "official code, boundary or classification changes",
+      "trigger": "new territorial reference or boundary version",
+      "implementation": "catalog versioned; recurring version check not connected",
+      "schedule": [
+        {
+          "cadence": "quarterly",
+          "weekday": 4,
+          "months": null,
+          "action": "metadata_probe"
+        }
+      ],
+      "enabled": false
+    }
+  ],
+  "policies": {
+    "metadata_first": true,
+    "source_hash_fallback": true,
+    "immutable_snapshots": true,
+    "missing_is_not_zero": true,
+    "keep_last_valid": true,
+    "official_calendar_overrides": true,
+    "staging_before_publication": true,
+    "public_release_requires_qa_and_manual_promotion": true,
+    "avoid_parallel_same_source": true,
+    "process_level_queries": false
+  }
+}

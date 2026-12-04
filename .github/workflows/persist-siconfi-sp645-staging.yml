@@ -188,7 +188,7 @@ jobs:
               "report_sha256":os.environ["REPORT_SHA"],
               "publication_authorized":False
           }
-          Path("build/siconfi-latest.json").write_text(json.dumps(pointer,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          Path("build/siconfi-latest.json").write_text(json.dumps(pointer,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
           LATEST_SHA="$(sha256sum build/siconfi-latest.json | cut -d' ' -f1)"
           export LATEST_SHA

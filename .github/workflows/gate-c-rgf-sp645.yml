@@ -13,10 +13,6 @@ on:
         required: true
         default: "1.05"
         type: string
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/gate-c-rgf-sp645.yml"
 
 permissions:
   contents: read
@@ -32,6 +28,9 @@ jobs:
     env:
       RGF_YEAR: ${{ github.event_name == 'workflow_dispatch' && inputs.year || '2025' }}
       MIN_INTERVAL: ${{ github.event_name == 'workflow_dispatch' && inputs.min_interval || '1.05' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_R2_BUCKET: financas-municipais-sp-canonico
 
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +43,10 @@ jobs:
         run: |
           mkdir -p build
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/tbrugz/geodata-br/c39dfb040bfd466fe2a476bafed00749c5c42f16/geojson/geojs-35-mun.json" --output build/sp.geojson
+      - name: Restore last validated R2 snapshot
+        run: |
+          python -m pipeline.acquire.siconfi_r2_cache --dataset rgf --year "$RGF_YEAR" --destination build
+          cat build/siconfi-cache-restore.json
       - name: Acquire SP645 RGF annexes 01 and 05
         run: |
           python -m pipeline.acquire.siconfi_rgf_state             --geojson build/sp.geojson             --year "$RGF_YEAR"             --output "build/raw/rgf/$RGF_YEAR"             --normalized-csv "build/normalized/rgf_01_05_$RGF_YEAR.csv"             --min-interval "$MIN_INTERVAL"

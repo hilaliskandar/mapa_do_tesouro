@@ -93,15 +93,15 @@ jobs:
           )
           cache = json.loads(Path("build/siconfi-cache-restore.json").read_text(encoding="utf-8"))
           with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as out:
-              out.write("### Gate C RGF SP645\\n\\n")
-              out.write(f"- year: {year}\\n")
-              out.write(f"- municipalities: {manifest['municipalities_requested']}\\n")
-              out.write(f"- raw artifacts reused: {manifest['reused']}\\n")
-              out.write(f"- newly fetched raw files: {manifest['completed_now']}\\n")
-              out.write(f"- API requests: {manifest['request_count']}\\n")
-              out.write(f"- R2 cache: {cache['status']}\\n")
-              out.write(f"- normalized SHA-256: {manifest['normalized_sha256']}\\n")
-              out.write(f"- raw tree SHA-256: {manifest['raw_tree_sha256']}\\n")
+              out.write("### Gate C RGF SP645\n\n")
+              out.write(f"- year: {year}\n")
+              out.write(f"- municipalities: {manifest['municipalities_requested']}\n")
+              out.write(f"- raw artifacts reused: {manifest['reused']}\n")
+              out.write(f"- newly fetched raw files: {manifest['completed_now']}\n")
+              out.write(f"- API requests: {manifest['request_count']}\n")
+              out.write(f"- R2 cache: {cache['status']}\n")
+              out.write(f"- normalized SHA-256: {manifest['normalized_sha256']}\n")
+              out.write(f"- raw tree SHA-256: {manifest['raw_tree_sha256']}\n")
           PY
 
       - name: Upload state artifact

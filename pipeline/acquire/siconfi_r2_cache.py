@@ -86,11 +86,11 @@ def validate_pointer(pointer: dict, *, dataset: str, year: int) -> None:
     archive_key = pointer.get("archive_key")
     report_key = pointer.get("report_key")
     if not isinstance(archive_key, str) or not re.fullmatch(
-        re.escape(prefix) + r"[0-9a-f]{64}\\.tar\\.gz", archive_key
+        re.escape(prefix) + r"[0-9a-f]{64}\.tar\.gz", archive_key
     ):
         raise ValueError("Invalid archive_key in SICONFI cache pointer")
     if not isinstance(report_key, str) or not re.fullmatch(
-        re.escape(prefix) + r"qa_[0-9a-f]{64}\\.json", report_key
+        re.escape(prefix) + r"qa_[0-9a-f]{64}\.json", report_key
     ):
         raise ValueError("Invalid report_key in SICONFI cache pointer")
     for hash_name in ("archive_sha256", "report_sha256"):

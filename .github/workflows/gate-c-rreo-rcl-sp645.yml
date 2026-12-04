@@ -13,10 +13,6 @@ on:
         required: true
         default: "1.05"
         type: string
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/gate-c-rreo-rcl-sp645.yml"
 
 permissions:
   contents: read
@@ -32,6 +28,9 @@ jobs:
     env:
       RREO_YEAR: ${{ github.event_name == 'workflow_dispatch' && inputs.year || '2025' }}
       MIN_INTERVAL: ${{ github.event_name == 'workflow_dispatch' && inputs.min_interval || '1.05' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_R2_BUCKET: financas-municipais-sp-canonico
 
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +46,10 @@ jobs:
         run: |
           mkdir -p build
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/tbrugz/geodata-br/c39dfb040bfd466fe2a476bafed00749c5c42f16/geojson/geojs-35-mun.json" --output build/sp.geojson
+      - name: Restore last validated R2 snapshot
+        run: |
+          python -m pipeline.acquire.siconfi_r2_cache --dataset rreo --year "$RREO_YEAR" --destination build
+          cat build/siconfi-cache-restore.json
 
       - name: Acquire SP645 RREO RCL
         run: |
@@ -76,6 +79,9 @@ jobs:
               )
           print("SP645 RREO RCL acquisition: OK")
           print("observed_rcl_rows=" + str(manifest["normalization"]["observed_rcl_rows"]))
+          print("completed_now=" + str(manifest["completed_now"]))
+          print("raw_artifacts_reused=" + str(manifest["reused"]))
+          print("api_request_count=" + str(manifest["request_count"]))
           print("normalized_sha256=" + manifest["normalized_sha256"])
           PY
 
@@ -97,6 +103,11 @@ jobs:
               out.write(f"- requested municipalities: {manifest['municipalities_requested']}\n")
               out.write(f"- observed RCL rows: {manifest['normalization']['observed_rcl_rows']}\n")
               out.write(f"- issues: {manifest['normalization']['issues']}\n")
+              out.write(f"- raw artifacts reused: {manifest['reused']}\n")
+              out.write(f"- newly fetched raw files: {manifest['completed_now']}\n")
+              out.write(f"- API requests: {manifest['request_count']}\n")
+              cache = json.loads(Path("build/siconfi-cache-restore.json").read_text(encoding="utf-8"))
+              out.write(f"- R2 cache: {cache['status']}\n")
               out.write(f"- normalized SHA-256: {manifest['normalized_sha256']}\n")
               out.write(f"- raw tree SHA-256: {manifest['raw_tree_sha256']}\n")
           PY

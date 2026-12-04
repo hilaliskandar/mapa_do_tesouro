@@ -83,10 +83,16 @@ def validate_pointer(pointer: dict, *, dataset: str, year: int) -> None:
     if not re.fullmatch(r"[0-9]{1,20}", run_id):
         raise ValueError("Invalid source_run_id in SICONFI cache pointer")
     prefix = f"sp_645/municipal/siconfi/{dataset}/{year}/candidates/source_run_{run_id}/"
-    for key_name in ("archive_key", "report_key"):
-        key = pointer.get(key_name)
-        if not isinstance(key, str) or not key.startswith(prefix):
-            raise ValueError(f"Invalid {key_name} in SICONFI cache pointer")
+    archive_key = pointer.get("archive_key")
+    report_key = pointer.get("report_key")
+    if not isinstance(archive_key, str) or not re.fullmatch(
+        re.escape(prefix) + r"[0-9a-f]{64}\\.tar\\.gz", archive_key
+    ):
+        raise ValueError("Invalid archive_key in SICONFI cache pointer")
+    if not isinstance(report_key, str) or not re.fullmatch(
+        re.escape(prefix) + r"qa_[0-9a-f]{64}\\.json", report_key
+    ):
+        raise ValueError("Invalid report_key in SICONFI cache pointer")
     for hash_name in ("archive_sha256", "report_sha256"):
         if not re.fullmatch(r"[0-9a-f]{64}", str(pointer.get(hash_name, ""))):
             raise ValueError(f"Invalid {hash_name} in SICONFI cache pointer")
@@ -168,6 +174,24 @@ def restore_candidate(*, dataset: str, year: int, destination: Path) -> dict:
     except Exception as exc:
         raise ValueError(f"Invalid SICONFI cache pointer JSON: {exc}") from exc
     validate_pointer(pointer, dataset=dataset, year=year)
+
+    report_bytes = get_object(
+        account=account,
+        token=token,
+        bucket=bucket,
+        key=pointer["report_key"],
+    )
+    if report_bytes is None or hashlib.sha256(report_bytes).hexdigest() != pointer["report_sha256"]:
+        raise ValueError("SICONFI cache QA report is missing or its SHA-256 does not match")
+    report = json.loads(report_bytes.decode("utf-8"))
+    if (
+        report.get("dataset") != DATASETS[dataset][0]
+        or report.get("year") != year
+        or report.get("candidate_archive_sha256") != pointer["archive_sha256"]
+        or report.get("candidate_r2_key") != pointer["archive_key"]
+        or report.get("publication_authorized") is not False
+    ):
+        raise ValueError("SICONFI cache QA report does not match its pointer")
 
     archive_path = destination / "siconfi-cache-candidate.tar.gz"
     get_object(

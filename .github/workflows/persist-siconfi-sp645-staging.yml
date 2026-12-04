@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: persist-siconfi-staging-${{ inputs.dataset }}-${{ inputs.source_run_id }}
+  group: persist-siconfi-staging-${{ inputs.dataset }}-${{ inputs.year }}
   cancel-in-progress: false
 
 jobs:
@@ -169,6 +169,41 @@ jobs:
           assert report["publication_authorized"] is False
           assert report["municipalities_requested"] == 645
           print(json.dumps({"archive_key":os.environ["ARCHIVE_KEY"],"report_key":os.environ["REPORT_KEY"],"archive_sha256":os.environ["ARCHIVE_SHA"],"report_sha256":os.environ["REPORT_SHA"],"publication_authorized":False},ensure_ascii=False))
+          PY
+          LATEST_KEY="sp_645/municipal/siconfi/${DATASET}/${FISCAL_YEAR}/latest.json"
+          export LATEST_KEY
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          dataset=os.environ["DATASET"]
+          pointer={
+              "schema_version":1,
+              "dataset":dataset.upper(),
+              "year":int(os.environ["FISCAL_YEAR"]),
+              "period":6 if dataset=="rreo" else 3,
+              "source_run_id":os.environ["SOURCE_RUN_ID"],
+              "archive_key":os.environ["ARCHIVE_KEY"],
+              "archive_sha256":os.environ["ARCHIVE_SHA"],
+              "report_key":os.environ["REPORT_KEY"],
+              "report_sha256":os.environ["REPORT_SHA"],
+              "publication_authorized":False
+          }
+          Path("build/siconfi-latest.json").write_text(json.dumps(pointer,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          PY
+          LATEST_SHA="$(sha256sum build/siconfi-latest.json | cut -d' ' -f1)"
+          export LATEST_SHA
+          python deployment/upload_r2_source.py --source build/siconfi-latest.json --object-key "$LATEST_KEY" --expected-sha256 "$LATEST_SHA" --content-type application/json
+          python deployment/download_r2_source.py --object-key "$LATEST_KEY" --output build/readback-latest.json --expected-sha256 "$LATEST_SHA"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          pointer=json.loads(Path("build/readback-latest.json").read_text(encoding="utf-8"))
+          assert pointer["dataset"]==os.environ["DATASET"].upper()
+          assert pointer["year"]==int(os.environ["FISCAL_YEAR"])
+          assert pointer["archive_sha256"]==os.environ["ARCHIVE_SHA"]
+          assert pointer["report_sha256"]==os.environ["REPORT_SHA"]
+          assert pointer["publication_authorized"] is False
+          print(json.dumps({"latest_key":os.environ["LATEST_KEY"],"latest_sha256":os.environ["LATEST_SHA"],"archive_key":pointer["archive_key"],"publication_authorized":False},ensure_ascii=False))
           PY
       - uses: actions/upload-artifact@v4
         if: always()

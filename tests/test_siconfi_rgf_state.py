@@ -107,3 +107,58 @@ def test_rgf_state_supports_indexed_shard(tmp_path, monkeypatch):
     assert result["start_index"] == 1
     assert result["municipalities_requested"] == 1
     assert result["expected_raw_files"] == 2
+
+
+def test_rgf_reuses_valid_raw_cache_without_api_calls(tmp_path, monkeypatch):
+    geo = tmp_path / "sp.json"
+    geo.write_text(
+        json.dumps(
+            {
+                "features": [
+                    {"properties": {"id": "3500105", "name": "A"}},
+                    {"properties": {"id": "3500204", "name": "B"}},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    output = tmp_path / "raw"
+    for code in ("3500105", "3500204"):
+        for annex in (module.ANNEX_01, module.ANNEX_05):
+            module.write_raw(
+                output / module.slug(annex) / "2025" / f"{code}.json.gz",
+                endpoint="rgf",
+                year=2025,
+                entity_id=code,
+                params={
+                    "in_periodicidade": "Q",
+                    "nr_periodo": 3,
+                    "co_tipo_demonstrativo": "RGF",
+                    "no_anexo": annex,
+                    "co_esfera": "M",
+                    "co_poder": "E",
+                },
+                result=FetchResult(items=[], pages=1, request_count=1),
+            )
+
+    class NoNetworkClient:
+        def __init__(self, min_interval):
+            pass
+
+        def fetch_rgf(self, **kwargs):
+            raise AssertionError("valid cache should avoid the SICONFI API call")
+
+    monkeypatch.setattr(module, "SiconfiClient", NoNetworkClient)
+    result = module.acquire_state_year(
+        geo,
+        2025,
+        output,
+        tmp_path / "normalized.csv",
+        min_interval=0,
+        expected_municipalities=2,
+    )
+
+    assert result["completed_now"] == 0
+    assert result["reused"] == 4
+    assert result["request_count"] == 0
+    assert result["normalization"]["rows"] == 2

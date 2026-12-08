@@ -129,13 +129,18 @@ class SiconfiDeliveryRefreshTests(unittest.TestCase):
         self.assertEqual(result["indeterminate_codes"], [CODE_A])
 
     def test_inventory_must_declare_complete_coverage(self):
-        payload = {"municipalities": [{"codigo_ibge": CODE_A, "status": "responded"}]}
+        payload = {
+            "complete": False,
+            "pagination_complete": False,
+            "municipalities": [{"codigo_ibge": CODE_A, "status": "responded"}],
+        }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "inventory.json"
             path.write_text(json.dumps(payload), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "complete pagination and coverage"):
                 _load_inventory(path)
             payload["complete"] = True
+            payload["pagination_complete"] = True
             path.write_text(json.dumps(payload), encoding="utf-8")
             self.assertEqual(set(_load_inventory(path)), {CODE_A})
 

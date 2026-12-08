@@ -60,7 +60,7 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "period-specific metadata selector defined; recurring acquisition remains disconnected",
+      "implementation": "period selector and manual SP645 metadata-inventory workflow defined; first complete snapshot pending; recurring acquisition remains disconnected",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
         "required_parameters": ["exercise", "periodicity", "period"],
@@ -90,7 +90,7 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "period-specific metadata selector defined; recurring acquisition remains disconnected",
+      "implementation": "period selector and manual SP645 metadata-inventory workflow defined; first complete snapshot pending; recurring acquisition remains disconnected",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
         "required_parameters": ["exercise", "periodicity", "period"],

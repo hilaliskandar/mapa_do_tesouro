@@ -145,8 +145,8 @@ As cinco jornadas principais são concluídas sem perda de contexto; programas/a
 4. **Concluído — staging sem mudanças Siconfi:** o seletor foi ligado aos coletores existentes e executado manualmente para RREO B6 e RGF Q3. Os dois runs compararam os snapshots completos, encontraram 645 municípios inalterados e não chamaram coletores nem gravaram candidatos.
 5. **Agora — validar seleção/aquisição:** exercitar com fixture controlada o caso de metadado alterado, restringir a coleta aos códigos selecionados, gravar candidato imutável com manifesto e confirmar readback por SHA-256 no R2. Manter os snapshots atuais como candidatos até definir referência canônica.
 6. **Depois — calendário geral:** avaliar um dispatcher recorrente somente após validar aquisição seletiva, persistência durável do ledger, idempotência e tratamento de vazio/falha. Publicação continua separada.
-6. **UX P1/P2:** trabalhar apenas problemas observados nas jornadas da plataforma publicada, em cortes pequenos e verificáveis.
-7. **Limite de escopo:** consultar e atualizar fontes oficiais da plataforma e seus metadados/agregados; detalhes de processos individuais ficam fora desta trilha.
+7. **UX P1/P2:** trabalhar apenas problemas observados nas jornadas da plataforma publicada, em cortes pequenos e verificáveis.
+8. **Limite de escopo:** consultar e atualizar fontes oficiais da plataforma e seus metadados/agregados; detalhes de processos individuais ficam fora desta trilha.
 
 ## Registro de execução
 

@@ -162,6 +162,12 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 | UX P0 | Concluída e publicada na v0.7.0 | QA de prévia [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514) e QA remoto de produção registrado no PR #251. |
 | UX P1/P2 | Ainda não iniciada | Só priorizar ajustes sustentados por problemas observados nas jornadas. |
 
+### Registro da captura e comparação oficial Siconfi — 10/12/2026
+
+- A terceira captura integral [run 48651955559](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48651955559) consultou 645 municípios, sem indisponíveis, concluiu paginação e verificou SHA-256 no readback do R2. Candidato: `sp_645/federal/siconfi/delivery_inventory/2026/candidates/EXTRATO_ENTREGAS_SP645_2026_48651955559.json`; hash `5cdd9dcb569cdf58719918923a69fd7d4d36f808e46ac2351080d90c039aaa77`.
+- Comparações do primeiro para o terceiro snapshot: RREO B6 no [run 48655461548](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48655461548) e RGF Q3 no [run 48655571179](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48655571179). Cada plano registrou 645 inalterados, nenhum selecionado/incerto/desaparecido, zero dispatch/publicação; coletores e gravação de candidatos foram ignorados.
+- **Resultado:** não houve mudança oficial nos dois produtos atualmente ligados à aquisição. As três capturas seguem candidatas; nenhum baseline foi promovido, nenhum demonstrativo foi baixado e a produção/calendário permanecem sem alteração.
+
 ### Registro da fixture seletiva Siconfi — 10/12/2026
 
 - O teste [PR #267](https://github.com/hilaliskandar/mapa_do_tesouro/pull/267) montou snapshots sintéticos completos para SP645, alterou o status/data de uma entrega RREO B6 e confirmou `refresh_codes` com um único município e 644 inalterados. O coletor existente recebeu somente o código selecionado.

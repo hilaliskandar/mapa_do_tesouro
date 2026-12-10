@@ -61,6 +61,10 @@ A referência canônica de baseline ainda não foi promovida: os snapshots verif
 
 
 
+### Fixture controlada do caminho seletivo — 10/12/2026
+
+O teste [PR #267](https://github.com/hilaliskandar/mapa_do_tesouro/pull/267) usa o roster SP645 completo e altera sinteticamente o metadado RREO B6 de um município. O plano seleciona exatamente esse código; o adaptador repassa somente ele ao coletor existente; o teste empacota plano, proveniência e saídas e valida upload/download e SHA-256 em transporte R2 simulado. Core CI, smoke tests Siconfi e Pages Preview passaram. A fixture não chama o Siconfi, não acessa o R2 real e não grava candidato. Assim, ela comprova a lógica seletiva e o roundtrip do cliente com transporte simulado, mas não substitui um staging com uma mudança oficial nem o readback real do candidato.
+
 ## Seleção e comparação
 
 1. A execução exige `dataset`, `year`, `periodicity` e `period`. RREO aceita periodicidade `B` e períodos 1–6. RGF aceita `Q` (1–3) ou `S` (1–2); a periodicidade do RGF deve ser informada por execução, pois pode variar por ente e exercício.
@@ -89,8 +93,9 @@ Para RGF, deve-se informar `--dataset rgf` e a periodicidade municipal (`Q` ou `
 2. **Concluído em 10/12:** repetição idêntica no conteúdo para as 645 respostas; 11 comparações por período sem seleção, indeterminação ou desaparecimento. Os snapshots permanecem candidatos até definir a referência de baseline.
 3. **Implementado no fluxo manual de staging:** conectar o plano ao coletor existente para os produtos atuais RREO B6 e RGF Q3; o workflow não tem agenda e mantém a publicação separada.
 4. **Concluído em 10/12:** executar o workflow de staging para RREO B6 e RGF Q3 contra os snapshots verificados. Em ambos, 645 municípios inalterados; chamadas aos coletores e gravação de candidato foram ignoradas. Evidências e artefatos: runs [48570734702](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48570734702) e [48571017725](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48571017725), artefatos `16417407033` e `16418020038`.
-5. **Próximo:** usar fixture controlada de mudança de metadados para exercitar a lista de códigos selecionados, a chamada restrita ao coletor, a criação do candidato e o readback por SHA-256 no R2. Confirmar também que casos indeterminados/interrompidos não escrevem candidato e preservam snapshots anteriores.
-6. Depois da validação seletiva, definir e documentar a referência canônica de baseline. Só então avaliar uma agenda recorrente; o calendário geral permanece desligado e publicação continua manual.
+5. **Concluído em 10/12 — fixture offline:** o teste [PR #267](https://github.com/hilaliskandar/mapa_do_tesouro/pull/267) alterou sinteticamente um metadado, selecionou exatamente um código do roster SP645, confirmou a passagem exclusiva desse código ao coletor e testou pacote e SHA-256 com transporte R2 simulado. Core CI, smoke Siconfi e prévia passaram. Nenhuma API de demonstrativo nem R2 real foi chamada.
+6. **Próximo — staging com mudança oficial:** quando o inventário registrar uma alteração real em RREO B6 ou RGF Q3, executar manualmente o fluxo contra snapshots oficiais, validar que somente os códigos afetados são coletados e conferir manifesto, chave candidata e SHA-256 do readback no R2 real. Não fabricar mudança nos snapshots oficiais para forçar esse passo.
+7. Depois do staging real, avaliar a referência canônica de baseline. Agenda recorrente só pode ser considerada com evidência de persistência durável e tratamento de vazio/falha; o calendário geral permanece desligado e publicação continua manual.
 
 ## Referências oficiais
 

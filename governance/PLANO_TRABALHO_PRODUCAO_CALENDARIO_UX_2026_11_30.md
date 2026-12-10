@@ -163,7 +163,7 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 
 ### Registro da validação Siconfi — 10/12/2026
 
-- O workflow manual de staging foi executado para RREO B6 (run [48570734702](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48570734702), artefato `16417407033`) e RGF Q3 (run [48571017725](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48571017725`, artefato `16418020038`). Em ambos: snapshots completos e hashes conferidos, roster 645/645, 645 códigos inalterados, zero selecionados/incertos/desaparecidos e `dispatch_count=0`. As etapas de geometria, aquisição, gravação e readback de candidato foram ignoradas, sem chamadas aos demonstrativos.
+- O workflow manual de staging foi executado para RREO B6 (run [48570734702](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48570734702), artefato `16417407033`) e RGF Q3 (run [48571017725](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48571017725), artefato `16418020038`). Em ambos: snapshots completos e hashes conferidos, roster 645/645, 645 códigos inalterados, zero selecionados/incertos/desaparecidos e `dispatch_count=0`. As etapas de geometria, aquisição, gravação e readback de candidato foram ignoradas, sem chamadas aos demonstrativos.
 - **Interpretação:** o caminho de no-op está comprovado para os produtos correntes; isso não valida a aquisição quando existe mudança nem autoriza a agenda. Próximo gate: fixture controlada, coleta apenas dos códigos selecionados, candidato imutável no R2 e readback SHA-256. Depois definir a referência canônica de baseline; manter o calendário geral e Siconfi desligados.
 
 ### Registro desta retomada — 30/11/2026

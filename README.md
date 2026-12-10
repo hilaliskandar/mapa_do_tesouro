@@ -7,23 +7,24 @@ Plataforma para integrar, harmonizar e analisar finanças municipais com recorte
 
 > **Regra de continuidade:** a plataforma já estava funcional antes das pesquisas recentes. O trabalho em curso amplia e audita os dados disponíveis, preservando a linha de produção. Uma nova fonte ou snapshot não exige reconstrução da plataforma, repetição integral das coletas, nem publicação automática. Reutilizar artefatos e resultados existentes; alterar somente o componente necessário ao próximo gate.
 
-## Estado atual em 30/11/2026
+## Estado atual em 10/12/2026
 
 | Camada | Situação comprovada | Interpretação operacional |
 |---|---|---|
-| Produção | `v0.6.0`, homologada e publicada em 25/11/2026; [portal](https://finbra-tic-tim-referencia.pages.dev/) | Linha de base funcional, com rollback documentado. Esta branch de integração não a altera. |
-| Integração | APIs federais, seleção territorial TCESP, calendário dry-run e controles de publicação incorporados à `main` pelo PR #236 | Core CI, smoke federal, escala, Siconfi e prévia isolada com QA remoto/browser passaram. A integração de código não cria a release v0.7 nem altera a produção, que permanece em v0.6.0. |
-| FINBRA/DCA | 645 municípios, 2013–2025, 26 variáveis, 218.010 células, 72 universos; 676 controles de conservação aprovados | Base fiscal estadual homologada na v0.6.0. Há 40.789 células sem valor, que precisam ser classificadas por fonte, exercício e variável antes de qualquer recuperação. |
+| Produção | Release `v0.7.0` publicada e aprovada em 02/12/2026; [portal](https://finbra-tic-tim-referencia.pages.dev/) | O workflow de produção #14 concluiu no [run 46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935); QA remoto cobriu site, APIs TCESP, pacotes territoriais e agregados Transferegov. A v0.7.0 é a linha de produção atual. |
+| Integração | PR #236 integrou seletivamente à `main` a consulta TCESP por nome/código e recortes territoriais, os agregados Transferegov e o catálogo de refresh; PR #251 registrou a publicação | A publicação é comprovada pelo run de produção e pelo manifesto da release. A PR #235 foi encerrada sem merge e não representa pendência de release. |
+| FINBRA/DCA | 645 municípios, 2013–2025, 26 variáveis, 218.010 células, 72 universos; 676 controles de conservação aprovados | Base fiscal estadual homologada na v0.7.0. Há 40.789 células sem valor, que precisam ser classificadas por fonte, exercício e variável antes de qualquer recuperação. |
 | TCESP | 644 municípios em 2023–2025; 1.932 arquivos anuais; 1.931 comparáveis com DCA: 1.876 iguais e 55 divergentes | Divergências são preservadas para investigação. TCESP não substitui nem se soma automaticamente ao DCA; a capital exige trilha TCM-SP própria. |
-| Siconfi 2026 | 3.220 demonstrativos/836.951 linhas normalizadas em 539 municípios; 106 sem observações e cinco anexos vazios | Staging, ainda não integrado à produção. Consulta vazia não é valor zero nem prova de inexistência. |
+| Siconfi 2026 | 3.220 demonstrativos/836.951 linhas normalizadas em 539 municípios; 106 sem observações e cinco anexos vazios | Staging; consulta vazia não é valor zero nem prova de inexistência. Esta aquisição não integra automaticamente a série fiscal publicada. |
+| Inventário Siconfi de entregas 2026 | Dois snapshots completos, 645/645 municípios e 645 chamadas cada; 17.997 linhas de entrega em ambos. Entre as capturas não houve mudança nos hashes nem no conteúdo das linhas | Os snapshots são metadados candidatos persistidos no R2, não demonstrativos fiscais. O comparador por período avaliou RREO B1–B6 e RGF Q1–Q3/S1–S2: 645 municípios inalterados em cada combinação, zero casos indeterminados/desaparecidos e `dispatch_count=0`. A aquisição periódica e o calendário Siconfi continuam desligados. |
 | TCESP 2026 | Coleta estadual concluída para 644 jurisdições | Snapshot e QA disponíveis; integração e homologação ainda pendentes. |
-| Transferegov estadual | Snapshot auditado: 47.392 eventos de desembolso em 645 municípios; 945.970 eventos de pagamento em 644 | Dados de staging. Os eventos pertencem a etapas distintas, são selecionados pelo proponente e não demonstram localização física, natureza de capital ou investimento executado. Agregados autorizados são um corte de publicação separado. |
-| SIAFEM estadual 2025 | 611 municípios consultados fora da RMRP; 520 reconciliados, 91 inconclusivos | Consulta não homologa os valores como execução municipal. Preservar a fila inconclusiva e não imputar zero. |
-| RMRP / investimentos federais e estaduais | Acervo documental e financeiro ampliado, com candidatos de Transferegov, ObrasGov e SIAFEM | Permanece repartido entre cadastro, staging, prévia e análise editorial; cada conjunto tem gate próprio. Não incorporar a prévia integral por conveniência. |
-| Operação recorrente | Catálogo e calendário de refresh registrados | Agendamentos de produção continuam desabilitados; aquisição manual/dirigida não equivale a automação recorrente. |
-| Próximos incrementos | Plano de produção, calendário e UX atualizado em [governance/PLANO_TRABALHO_PRODUCAO_CALENDARIO_UX_2026_11_30.md](governance/PLANO_TRABALHO_PRODUCAO_CALENDARIO_UX_2026_11_30.md) | A prévia integrada foi gerada com o artefato fiscal v0.6.0, agregado Transferegov do snapshot fixado e dados TCESP 2023–2025. QA fiscal, TCESP, Chromium desktop/móvel e endpoints remotos passaram. Produção permanece v0.6.0 até revisão e release explícita. |
+| Transferegov estadual | Snapshot auditado: 47.392 eventos de desembolso em 645 municípios; 945.970 eventos de pagamento em 644 | Os eventos pertencem a etapas distintas, são selecionados pelo proponente e não demonstram localização física, natureza de capital ou investimento executado. Agregados públicos são um corte de publicação separado. |
+| SIAFEM estadual 2025 | 611 municípios consultados fora da RMRP; 520 reconciliados, 91 inconclusivos | A consulta não homologa valores como execução municipal. Preservar a fila inconclusiva e não imputar zero. |
+| RMRP / investimentos federais e estaduais | Acervo documental e financeiro ampliado, com candidatos de Transferegov, ObrasGov e SIAFEM | Permanece repartido entre cadastro, staging e análise editorial; cada conjunto tem gate próprio. Não incorporar a prévia integral por conveniência. |
+| Operação recorrente | Catálogo de refresh v0.3 em `dry_run_only`, com oito fontes desabilitadas; fluxos dedicados de metadados e agregação operam separadamente conforme seus próprios workflows | O calendário geral não está habilitado. Para Siconfi, falta ligar a comparação por período aos coletores de aquisição e validar staging; publicação permanece manual. |
+| Próximos incrementos | [Plano atualizado de produção, calendário e UX](governance/PLANO_TRABALHO_PRODUCAO_CALENDARIO_UX_2026_11_30.md) | O gate da release v0.7.0 está concluído. O próximo trabalho é integrar, em execução manual controlada, o seletor Siconfi à aquisição por período e ao armazenamento durável do baseline; depois validar atualização seletiva em staging. UX P1/P2 segue incremental, sem redesign amplo. |
 
-**Referência operacional desta integração:** [frentes, branches, estado das fontes e próximos gates](governance/WORKSTREAMS_AND_INTEGRATION_2026_11_27.md). **Evidências da release:** [homologação v0.6.0](https://github.com/hilaliskandar/mapa_do_tesouro/blob/e7f012e/governance/QA_V060_FINBRA_TCESP_2026_11_25.md).
+**Estado canônico da produção:** [release v0.7.0 e QA remoto](https://github.com/hilaliskandar/mapa_do_tesouro/pull/251). **Evidências fiscais:** [homologação v0.6.0](https://github.com/hilaliskandar/mapa_do_tesouro/blob/e7f012e/governance/QA_V060_FINBRA_TCESP_2026_11_25.md). **Fontes, algoritmos e estados dos dados:** ver a navegação documental e os contratos vinculados nas seções abaixo.
 
 ## O que é o projeto
 
@@ -111,11 +112,12 @@ Os diretórios contêm também scripts experimentais e artefatos de QA. A presen
 | 4. Passivos e atualizações | Fila fonte × município × período e calendário documentados; snapshots reaproveitáveis | Recuperar lacunas efetivas, priorizando RMRP e depois SP645; manter agendamentos desabilitados até o gate operacional. |
 | 5. Investimentos federais/estaduais | Catálogos e snapshots de Transferegov, ObrasGov e SIAFEM; agregação estadual de Transferegov auditada | Validar semântica, cobertura, eventos negativos/zero, natureza de capital e localização; integrar somente o corte aprovado. |
 | 6. Produto RMRP | Dimensão cadastral dos 34 municípios e sub-regiões; estudos e fluxo editorial próprios | Distinguir catálogo territorial, análise editorial e métricas financeiras; nenhuma inferência de execução/localização sem prova. |
-| 7. Integração v0.7 | PR #235 reúne incrementos selecionados e tem 52 arquivos; Core CI, smoke federal, dry-run do calendário e prévia integrada concluídos com sucesso | Revisão do PR e gates formais de release; produção v0.6.0 permanece intacta até promoção explícita. |
+| 7. Release v0.7.0 | PR #236 integrou o corte funcional e a release foi publicada pelo workflow #14, registrada no PR #251; QA remoto de produção passou | Release concluída. Preservar a linha publicada; novos dados só entram por gate específico, staging e promoção explícita. |
+| 8. Calendário e atualização seletiva Siconfi | Catálogo geral v0.3 em dry-run; dois inventários Siconfi 2026 completos e comparação por 11 combinações de período sem mudanças | Ligar a seleção a aquisição por município/período e persistir baseline identificado antes de qualquer agenda recorrente. Todas as fontes do calendário geral permanecem desabilitadas. |
 
 ### Achados pontuais da revisão da candidata
 
-Os três achados do caminho de prévia foram corrigidos: validação do alias isolado, URL de QA de navegador vinculada ao alias recebido e quebra de linha real no materializador RMRP. A prévia integrada atual foi aprovada no run [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514), com QA de dados/API, Chromium desktop/móvel e endpoints remotos. Esta aprovação cobre somente o alias de prévia; não equivale a homologação nem publicação da v0.7.0 em produção. As correções preservam a arquitetura e reutilizam os snapshots auditados.
+Os três achados do caminho de prévia foram corrigidos e aprovados no run [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514). Essa validação isolada antecedeu a publicação; o workflow de produção #14 concluiu no [run 46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935), e o PR #251 registrou a release v0.7.0 e o QA remoto.
 
 ### Inventário interpretativo da RMRP
 
@@ -135,17 +137,16 @@ Os quantitativos vêm de fotografias com datas e critérios diferentes; sua soma
 
 ## Prioridades vigentes
 
-A sequência é incremental e dirigida por evidência:
+A sequência parte da plataforma publicada e avança por atualização auditável das fontes oficiais, sem reconstruir componentes já funcionais:
 
-1. Fechar a revisão do PR #235 e delimitar a release v0.7.0, eliminando contradições e duplicações documentais sem apagar relatórios auditáveis.
-2. Manter CI e prévia isolada como gates concluídos; a próxima decisão é a revisão formal do corte e a preparação do release, não uma reconstrução ou nova coleta integral.
-3. Validar o corte público autorizado do Transferegov e os elementos cadastrais RMRP, preservando a separação de snapshots, agregados e transações.
-4. Classificar passivos DCA e vazios Siconfi; adaptar estratégia para demonstrativos simplificados/MSC quando consultas convencionais não resolvem lacunas.
-5. Homologar TCESP 2026 e completar inventário TCM-SP; resolver inconclusivos SIAFEM e localização/natureza de capital antes de indicadores de investimentos.
-6. Só depois de QA, revisão e release formal avaliar atualização produtiva. O estado da produção deve ser atualizado com URL, tag, run, artefato, hashes e resultado remoto.
-7. UX prioritária: permitir consultar programas e ações TCESP por nome ou código municipal e pelos universos territoriais RA, RG, RM e AU, reutilizando o seletor já existente e preservando a distinção entre códigos municipais.
+1. **Produção:** v0.7.0 publicada em 02/12/2026; usar esta versão como baseline e registrar defeitos observados antes de propor mudanças.
+2. **Fontes e calendário:** preservar a primeira consulta válida de cada fonte oficial e atualizar segundo a cadência documentada. O catálogo geral v0.3 permanece em dry-run com oito fontes desabilitadas; os workflows dedicados de Transferegov e ObrasGov têm operação própria. Nenhum workflow de aquisição publica automaticamente.
+3. **Siconfi:** dois snapshots oficiais de metadados 2026 foram comparados sem diferenças nas entregas; falta conectar o plano por período aos coletores existentes e validar atualização seletiva em staging. Não inferir atraso, regularidade ou valor fiscal a partir do extrato.
+4. **Calendário:** manter o ledger/evidências duráveis, idempotência e tratamento explícito de falha/vazio. Só habilitar a agenda recorrente depois do piloto manual em staging e do gate de aquisição por período.
+5. **UX:** busca de programas/ações por nome ou código e recortes RA, RG, RM e AU já foram publicados na v0.7.0. Avançar P1/P2 a partir de problemas observados de leitura, cobertura, responsividade ou acessibilidade, preservando o produto static-first.
+6. **Limite de escopo:** acompanhar metadados, cobertura e dados agregados oficiais necessários à plataforma; detalhes de processos individuais não compõem este fluxo.
 
-Para cada nova tarefa, registrar: fonte/artefato e hash; transformação; grão; cobertura e ausências; QA; status (`produção`, `prévia`, `staging` ou `pendente`); branch/PR; próximo gate. Não abrir uma frente de reimplementação sem demonstrar que a função atual falha ou que um requisito novo a exige.
+Para cada nova tarefa, registrar fonte/artefato e hash; transformação; grão; cobertura e ausências; QA; status (`produção`, `prévia`, `staging` ou `pendente`); branch/PR; e próximo gate. Não abrir uma frente de reimplementação sem demonstrar que a função atual falha ou que um requisito novo a exige.
 
 ## Navegação documental
 

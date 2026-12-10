@@ -33,6 +33,21 @@ produz um artefato de diagnóstico e só grava o snapshot candidato versionado n
 confirmar cobertura de 645/645 municípios, paginação completa e hash idêntico no readback. Não
 há agendamento automático.
 
+### Validação dos snapshots candidatos — 10/12/2026
+
+Foram executadas duas capturas integrais do exercício 2026. Ambas cobriram o roster SP645, concluíram paginação, fizeram 645 consultas e passaram pela gravação e leitura de retorno no R2:
+
+| Captura | Run | Consulta UTC | R2 candidate key | SHA-256 |
+|---|---:|---|---|---|
+| Inicial | [48550862615](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48550862615) | 13:13:49 | `sp_645/federal/siconfi/delivery_inventory/2026/candidates/EXTRATO_ENTREGAS_SP645_2026_48550862615.json` | `26704d6bd5d691379e5153db678a9bceb7039e3f3663ae52e8e7cf68f538783b` |
+| Repetição | [48562782420](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48562782420) | 14:20:37 | `sp_645/federal/siconfi/delivery_inventory/2026/candidates/EXTRATO_ENTREGAS_SP645_2026_48562782420.json` | `9defc8d8e05dffd425209d95999d5bb9679d622e76829afbfdeb27655778d7a5` |
+
+Cada captura registrou 643 municípios com entregas e 2 respostas válidas sem linhas (`empty_not_zero`), totalizando 17.997 linhas e zero municípios indisponíveis. Os 645 hashes de resposta municipal e o conteúdo das linhas foram idênticos entre as duas capturas.
+
+A comparação de planejamento usou a captura inicial como baseline de trabalho e a repetição como snapshot atual, sem promover qualquer workflow de aquisição. Foram avaliadas as 11 combinações suportadas para 2026: RREO bimestral 1–6; RGF quadrimestral 1–3; e RGF semestral 1–2. Em todas, 645 municípios ficaram inalterados, sem seleção para refresh, indeterminação ou desaparecimento. `dispatch_count=0` e `publication_count=0`.
+
+As duas cópias permanecem no prefixo `candidates`. O primeiro snapshot ainda não foi promovido para uma chave canônica de baseline: a validação comprova consistência da captura, enquanto a ligação com a aquisição por período permanece o próximo gate. O calendário geral e os seletores RREO/RGF continuam desabilitados; nenhum demonstrativo, SQLite, API ou site de produção foi alterado.
+
 ## Seleção e comparação
 
 1. A execução exige `dataset`, `year`, `periodicity` e `period`. RREO aceita periodicidade `B` e períodos 1–6. RGF aceita `Q` (1–3) ou `S` (1–2); a periodicidade do RGF deve ser informada por execução, pois pode variar por ente e exercício.
@@ -57,13 +72,11 @@ Para RGF, deve-se informar `--dataset rgf` e a periodicidade municipal (`Q` ou `
 
 ## Portões antes da atualização agendada
 
-1. Executar o workflow manual e revisar o artefato: 645 municípios, erros, paginação,
-   distribuição de status e hashes. Não aceitar snapshot incompleto.
-2. Repetir a captura para construir o baseline durável por exercício e validar consistência do formato e endpoint oficial.
-3. Conectar o plano à aquisição existente por município e período, incluindo Anexo 03 do RREO e Anexos 01/05 do RGF que o produto já suporta.
+1. **Concluído em 10/12:** duas capturas manuais integrais; 645/645 municípios, paginação completa, hashes e readback verificados.
+2. **Concluído em 10/12:** repetição idêntica no conteúdo para as 645 respostas; 11 comparações por período sem seleção, indeterminação ou desaparecimento. Os snapshots permanecem candidatos até definir a referência de baseline.
+3. **Próximo:** conectar o plano à aquisição existente por município e período, incluindo Anexo 03 do RREO e Anexos 01/05 do RGF já suportados.
 4. Validar no R2 a atualização somente das partições selecionadas, mantendo snapshots anteriores e manifesto de proveniência.
-5. Rodar o primeiro ciclo de comparação e aquisição como dry run, revisar a cobertura e uma
-   amostra e só depois habilitar o calendário. Publicação permanece separada da aquisição.
+5. Executar em staging um ciclo seletivo que cubra resposta inalterada e alteração de metadados, verificar cobertura e readback, e só então avaliar a ativação do calendário. Publicação permanece separada da aquisição.
 
 ## Referências oficiais
 

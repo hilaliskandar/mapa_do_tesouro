@@ -60,15 +60,22 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "period selector and manual SP645 metadata-inventory workflow defined; first complete snapshot pending; recurring acquisition remains disconnected",
+      "implementation": "two complete SP645 delivery-metadata snapshots for 2026 are persisted as candidates and compare identically; period-specific acquisition wiring and a durable baseline reference remain pending",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
-        "required_parameters": ["exercise", "periodicity", "period"],
+        "required_parameters": [
+          "exercise",
+          "periodicity",
+          "period"
+        ],
         "comparison": "current official delivery metadata against durable prior snapshot, municipality by municipality",
-        "refresh_when": ["new homologated delivery", "changed homologation or rectification metadata"],
+        "refresh_when": [
+          "new homologated delivery",
+          "changed homologation or rectification metadata"
+        ],
         "ambiguous_or_disappeared_records": "quarantine for review; never infer zero or delete prior data",
         "side_effects": "selector only; no workflow dispatch or publication",
-        "activation_gate": "durable metadata baseline and period-specific acquisition wiring",
+        "activation_gate": "select a durable baseline candidate and connect the period-specific plan to the existing acquisition workflow",
         "enabled": false
       },
       "schedule": [
@@ -90,15 +97,22 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "period selector and manual SP645 metadata-inventory workflow defined; first complete snapshot pending; recurring acquisition remains disconnected",
+      "implementation": "two complete SP645 delivery-metadata snapshots for 2026 are persisted as candidates and compare identically; period-specific acquisition wiring and a durable baseline reference remain pending",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
-        "required_parameters": ["exercise", "periodicity", "period"],
+        "required_parameters": [
+          "exercise",
+          "periodicity",
+          "period"
+        ],
         "comparison": "current official delivery metadata against durable prior snapshot, municipality by municipality",
-        "refresh_when": ["new homologated delivery", "changed homologation or rectification metadata"],
+        "refresh_when": [
+          "new homologated delivery",
+          "changed homologation or rectification metadata"
+        ],
         "ambiguous_or_disappeared_records": "quarantine for review; never infer zero or delete prior data",
         "side_effects": "selector only; no workflow dispatch or publication",
-        "activation_gate": "durable metadata baseline and period-specific acquisition wiring",
+        "activation_gate": "select a durable baseline candidate and connect the period-specific plan to the existing acquisition workflow",
         "enabled": false
       },
       "schedule": [

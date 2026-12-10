@@ -1,11 +1,23 @@
 # Plano de trabalho — produção, calendário de atualizações e UX
 
-**Referência:** 30/11/2026  
-**Base de situação:** inventários e evidências consolidados até 27/11/2026  
+**Referência original:** 30/11/2026  
+**Estado atualizado:** 10/12/2026  
+**Base original:** inventários e evidências consolidados até 27/11/2026  
 **Escopo:** plataforma Finanças Municipais SP e trilhas publicáveis já reunidas no repositório  
 **Princípio de execução:** preservar a produção funcional e avançar por cortes pequenos, verificáveis e reversíveis. Este plano não propõe reconstruir a plataforma nem reabrir pesquisas cuja aquisição já está persistida e auditada.
 
-## Resumo executivo
+## Situação atual em 10/12/2026
+
+| Frente | Estado verificado | Próximo passo |
+|---|---|---|
+| Plataforma publicada | v0.7.0 publicada em 02/12; workflow de produção #14, run [46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935), e QA remoto registrados no [PR #251](https://github.com/hilaliskandar/mapa_do_tesouro/pull/251) | Manter a versão atual como baseline. A revisão antiga do PR #235 foi encerrada sem merge; PR #236 integrou o corte selecionado. |
+| Calendário | Catálogo v0.3, oito fontes com `enabled: false`; flows dedicados de Transferegov/ObrasGov mantêm sua operação própria | Não ativar o dispatcher geral. Primeiro conectar Siconfi por período à aquisição em staging e garantir referência durável do baseline. |
+| Siconfi — metadados | Duas capturas 2026 completas, 645/645, 17.997 linhas em cada; hashes e conteúdo idênticos por município. Comparação em 11 combinações de período: 645 inalterados por combinação, zero refresh/indeterminados/desaparecidos | Próximo gate: plano de comparação conectado aos coletores RREO/RGF, atualização seletiva em R2 com readback e ciclo manual em staging. A comparação atual não despachou aquisição nem publicação. |
+| UX | Busca por nome/código e universos RA, RG, RM e AU integrados no corte da v0.7.0 | Priorizar P1/P2 com achados concretos das jornadas, sem redesign amplo. |
+
+A versão publicada e a agenda geral são estados distintos: a v0.7.0 está no ar; o calendário geral segue em dry-run. Nenhuma mudança de produção ou ativação de agendamento decorre da validação dos snapshots Siconfi.
+
+## Resumo executivo — planejamento original de 30/11
 
 | Frente | Ponto de partida | Resultado pretendido | Dependência principal |
 |---|---|---|---|
@@ -15,7 +27,7 @@
 
 As frentes podem ser preparadas em paralelo, mas a publicação da nova plataforma depende da frente 1; o calendário não deve publicar automaticamente; e a UX deve ser testada sobre a versão funcional atual e sobre o corte candidato, sem redesign amplo por antecipação.
 
-## Estado de referência
+## Estado de referência em 30/11/2026 (base histórica)
 
 - A última produção documentada é a release `v0.6.0`, publicada e homologada em 25/11/2026. A branch `integration/mapa-tesouro-unificado-20261127` reúne incrementos selecionados para `v0.7.0`, ainda em revisão.
 - O workflow `.github/workflows/pages-sp645-production.yml` é acionado manualmente (`workflow_dispatch`) e recebe uma release tag existente; há QA local e remoto e rollback documentado. A atualização não exige substituir a arquitetura nem migrar de serviço.
@@ -125,26 +137,28 @@ O requisito 4 é **P0 funcional** desta frente. O painel fiscal já possui catá
 
 As cinco jornadas principais são concluídas sem perda de contexto; programas/ações são encontráveis por nome ou código e filtráveis por RA/RG/RM/AU; os recortes ficam identificados com sua composição e cobertura; conteúdo e links respondem em desktop e celular; os requisitos funcionais existentes continuam atendidos; e a interface mantém funcionamento offline/estático onde já previsto.
 
-## Ordem consolidada e pontos de decisão
+## Ordem consolidada e pontos de decisão — estado em 10/12/2026
 
-1. **Concluído em 30/11 — gate integrado:** CI, dry-run anual, exportação TCESP, QA fiscal/API, QA Chromium desktop/móvel e prévia isolada passaram; o corte foi montado sobre artefatos auditados, sem reaquisição integral.
-2. **Agora — revisão da release:** concluir revisão do PR #235 e confirmar os arquivos/cortes da v0.7.0; atualizar a documentação de estado e evidências.
-3. **Publicação incremental:** após revisão do corte, executar o workflow formal de produção, registrar URL/tag/run/hashes e testar rollback; até lá, v0.6.0 continua como produção.
-4. **Piloto do calendário:** validar persistência durável do ledger e aquisição em staging para fontes da Onda A; manter promoção separada e fontes desabilitadas até o piloto.
-5. **Melhoria UX:** P0 nominal/territorial concluído; aplicar P1/P2 em incrementos pequenos, guiados pelos achados da revisão da prévia e por testes de acessibilidade/responsividade.
-6. **Expansão operacional:** habilitar outras fontes calendário a calendário, após prova de contrato, coletor, persistência e cobertura.
+1. **Concluída — plataforma publicada:** v0.7.0 publicada em 02/12; workflow #14 e QA remoto passaram (run [46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935); registro [PR #251](https://github.com/hilaliskandar/mapa_do_tesouro/pull/251)). A PR #235 foi encerrada sem merge; a integração funcional foi feita seletivamente pela PR #236.
+2. **Concluída — base de metadados Siconfi:** duas capturas de 2026 cobriram 645/645 municípios, com paginação e readback válidos. As 645 respostas e as 17.997 linhas permaneceram idênticas.
+3. **Concluída — comparação de planejamento:** RREO B1–B6, RGF Q1–Q3 e RGF S1–S2 comparados com o seletor existente; cada combinação manteve 645 códigos inalterados, sem casos incertos ou desaparecidos, `dispatch_count=0` e `publication_count=0`.
+4. **Agora — aquisição seletiva Siconfi:** conectar o plano aos coletores existentes de RREO Anexo 03 e RGF Anexos 01/05; definir uma referência de baseline no R2, preservar snapshots e manifestos, e validar atualização seletiva e readback em staging.
+5. **Depois — calendário geral:** só habilitar um dispatcher recorrente após o piloto manual em staging, persistência durável do ledger, idempotência e tratamento de vazio/falha. Publicação continua separada.
+6. **UX P1/P2:** trabalhar apenas problemas observados nas jornadas da plataforma publicada, em cortes pequenos e verificáveis.
+7. **Limite de escopo:** consultar e atualizar fontes oficiais da plataforma e seus metadados/agregados; detalhes de processos individuais ficam fora desta trilha.
 
 ## Registro de execução
 
 Atualizar esta tabela a cada gate concluído. Não marcar como concluído com base em workflow disparado, resposta HTTP isolada ou upload sem leitura de retorno.
 
-| Frente/gate | Estado inicial em 30/11/2026 | Evidência a registrar |
+| Frente/gate | Estado em 10/12/2026 | Evidência |
 |---|---|---|
-| Release incremental | Prévia integrada aprovada no alias isolado; produção segue v0.6.0; PR #235 continua em rascunho | Revisar o corte da release; depois executar fluxo formal v0.7.0, QA remoto produtivo e registrar rollback. |
-| Calendário dry-run | Concluído no runner remoto; catálogo v0.2; 18 fontes seguem desabilitadas | Run 46416335193, simulação 2027, plano de evidência; dispatcher continua sem coleta nem publicação. |
-| Calendário piloto | Não habilitado | Fontes/escopo, consulta, snapshot de staging, resultado de idempotência e falhas/vazios. |
-| UX P0 | Busca municipal por nome/código e seleção RA/RG/RM/AU implementadas; Chromium desktop/móvel aprovado | Run 46418371514; 13 jornadas aprovadas, sem erros JavaScript nem overflow horizontal móvel. |
-| UX P1/P2 | Não priorizado por evidência ainda | Alterações específicas, verificação das cinco jornadas e regressão de acessibilidade/responsividade. |
+| Release incremental | Concluída: v0.7.0 publicada em 02/12/2026 | Workflow #14, run [46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935); QA remoto e registro [PR #251](https://github.com/hilaliskandar/mapa_do_tesouro/pull/251). |
+| Calendário geral | Dry-run; oito fontes do catálogo v0.3 desabilitadas; sem publicação automática | Catálogo `data/catalogs/source_refresh_calendar.json`; workflows dedicados mantêm operação própria. |
+| Siconfi metadados | Duas capturas completas e idênticas; comparação em 11 períodos sem mudança | Runs [48550862615](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48550862615) e [48562782420](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48562782420); hashes e chaves R2 no guia [SICONFI_REFRESH_PERIOD_SELECTOR_SP645.md](SICONFI_REFRESH_PERIOD_SELECTOR_SP645.md). |
+| Aquisição seletiva Siconfi | Próximo gate, ainda não conectado ao seletor | Conectar RREO/RGF por município e período, validar R2/readback em staging, sem agenda recorrente. |
+| UX P0 | Concluída e publicada na v0.7.0 | QA de prévia [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514) e QA remoto de produção registrado no PR #251. |
+| UX P1/P2 | Ainda não iniciada | Só priorizar ajustes sustentados por problemas observados nas jornadas. |
 
 ### Registro desta retomada — 30/11/2026
 
@@ -161,6 +175,14 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 - **Estado de publicação:** a prévia isolada foi publicada e validada; a release v0.7.0 ainda não foi promovida. A produção continua identificada como v0.6.0 até revisão do PR e execução do fluxo formal de produção.
 - **Gate adicional identificado na revisão de promoção:** o workflow produtivo anterior reconstruía a base fiscal e o agregado Transferegov, mas não reconstruía nem incluía a API TCESP validada na prévia. A correção usa o catálogo de 15 objetos R2 com SHA-256, reconstrói o SQLite segregado, revalida 644 municípios nos exercícios 2023–2025, verifica pacotes RA/RG/RM/AU e testa navegador antes do deploy; os metadados só passam a `approved_for_release` depois do QA local. A etapa remota verifica a API, a navegação pela home e os pacotes territoriais. Core CI e smoke federal do novo head passaram; a execução real do workflow de produção ainda depende do gate manual da release.
 - **Metadados formais:** criado `data/catalogs/release_v0_7_0.yml` e incluída nas notas a linha literal `release_universe: SP_645`, exigida para a criação formal da release. A promoção ainda depende de revisão/merge pela linha de release e do acionamento manual do workflow produtivo.
+
+### Registro da atualização — 10/12/2026
+
+- **Produção:** a release v0.7.0 foi publicada em 02/12/2026. O workflow de produção #14 (run 46894954935) e o QA remoto constam no PR #251. A PR #235 foi encerrada sem merge; a integração foi incorporada seletivamente à `main` pelo PR #236. O status anterior de v0.6.0 neste documento era histórico e foi corrigido no README.
+- **Calendário:** o catálogo atual é v0.3, com oito fontes desabilitadas; fluxos dedicados de Transferegov e ObrasGov operam separadamente. A agenda geral segue em dry-run.
+- **Siconfi:** duas capturas integrais do extrato de entregas de 2026, runs 48550862615 e 48562782420, registraram 645 chamadas, 643 municípios com linhas e 2 respostas válidas vazias em cada execução. Os 17.997 registros e os hashes municipais foram idênticos; o comparador avaliou RREO B1–B6, RGF Q1–Q3 e S1–S2 sem selecionar refresh. Ambas as cópias continuam candidatas no R2; nenhuma aquisição ou publicação foi despachada.
+- **Próximo gate:** ligar o plano do seletor aos coletores já existentes de RREO/RGF, definir referência de baseline durável e testar atualização seletiva com readback em staging. Só depois avaliar ativação do calendário.
+- **UX:** a busca por nome/código e a seleção territorial RA/RG/RM/AU pertencem ao corte já publicado. Melhorias seguintes devem responder a problemas observados na v0.7.0.
 
 ## Documentos-base
 

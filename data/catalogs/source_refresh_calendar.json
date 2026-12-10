@@ -156,11 +156,11 @@
       "reference_period": "continuous",
       "provider": "Transferegov",
       "official_url": "https://api-publica.transferegov.gestao.gov.br/parcerias/openapi.json",
-      "initial_consultation": "aggregate source snapshot incorporated; aggregate staging run 46874752622 passed with 16662 municipality-year-stage rows",
+      "initial_consultation": "Latest aggregate staging candidate persisted and readback-verified in run 48479732943: 16670 municipality-year-stage rows; source totals 47817 desembolso and 951889 pagamento events; publication was not performed",
       "check_cadence": "daily API metadata; weekly aggregate staging",
       "window": "SP645 municipality-proponent/year/stage aggregate",
       "trigger": "API metadata change or scheduled aggregate staging",
-      "implementation": "dedicated daily metadata and weekly aggregate staging workflows active; publication remains manual",
+      "implementation": "dedicated daily official metadata monitor passed 3/3 checks in run 48461658171; weekly aggregate staging run 48479732943 passed and verified R2 readback; publication remains manual",
       "schedule": [
         {
           "cadence": "daily",
@@ -183,7 +183,7 @@
       "reference_period": "variable",
       "provider": "ObrasGov",
       "official_url": "https://api-publica.obrasgov.gestao.gov.br/obras/openapi.json",
-      "initial_consultation": "official OpenAPI metadata checked successfully in run 46866211272; no project-level dataset is integrated",
+      "initial_consultation": "Official API metadata checks for Transferegov and ObrasGov passed 3/3 in run 48461658171; no project-level dataset is integrated",
       "check_cadence": "daily API metadata and schema check",
       "window": "official API availability and schema metadata",
       "trigger": "API availability or schema change",

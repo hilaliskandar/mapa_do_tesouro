@@ -35,18 +35,19 @@ há agendamento automático.
 
 ### Validação dos snapshots candidatos — 10/12/2026
 
-Foram executadas duas capturas integrais do exercício 2026. Ambas cobriram o roster SP645, concluíram paginação, fizeram 645 consultas e passaram pela gravação e leitura de retorno no R2:
+Foram executadas três capturas integrais do exercício 2026. Todas cobriram o roster SP645, concluíram paginação, fizeram 645 consultas e passaram pela gravação e leitura de retorno no R2:
 
 | Captura | Run | Consulta UTC | R2 candidate key | SHA-256 |
 |---|---:|---|---|---|
 | Inicial | [48550862615](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48550862615) | 13:13:49 | `sp_645/federal/siconfi/delivery_inventory/2026/candidates/EXTRATO_ENTREGAS_SP645_2026_48550862615.json` | `26704d6bd5d691379e5153db678a9bceb7039e3f3663ae52e8e7cf68f538783b` |
 | Repetição | [48562782420](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48562782420) | 14:20:37 | `sp_645/federal/siconfi/delivery_inventory/2026/candidates/EXTRATO_ENTREGAS_SP645_2026_48562782420.json` | `9defc8d8e05dffd425209d95999d5bb9679d622e76829afbfdeb27655778d7a5` |
+| Atualização | [48651955559](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48651955559) | 21:29:50 | `sp_645/federal/siconfi/delivery_inventory/2026/candidates/EXTRATO_ENTREGAS_SP645_2026_48651955559.json` | `5cdd9dcb569cdf58719918923a69fd7d4d36f808e46ac2351080d90c039aaa77` |
 
-Cada captura registrou 643 municípios com entregas e 2 respostas válidas sem linhas (`empty_not_zero`), totalizando 17.997 linhas e zero municípios indisponíveis. Os 645 hashes de resposta municipal e o conteúdo das linhas foram idênticos entre as duas capturas.
+As duas primeiras capturas registraram 643 municípios com entregas e 2 respostas válidas sem linhas (`empty_not_zero`), totalizando 17.997 linhas; seus 645 hashes de resposta municipal e conteúdo das linhas foram idênticos. A terceira captura também concluiu com 645/645 respostas bem-sucedidas, paginação completa e zero indisponíveis. Seu hash SHA-256 foi conferido no readback do R2.
 
-A comparação de planejamento usou a captura inicial como baseline de trabalho e a repetição como snapshot atual, sem promover qualquer workflow de aquisição. Foram avaliadas as 11 combinações suportadas para 2026: RREO bimestral 1–6; RGF quadrimestral 1–3; e RGF semestral 1–2. Em todas, 645 municípios ficaram inalterados, sem seleção para refresh, indeterminação ou desaparecimento. `dispatch_count=0` e `publication_count=0`.
+A comparação geral usou as duas primeiras capturas para as 11 combinações suportadas em 2026: RREO bimestral 1–6; RGF quadrimestral 1–3; RGF semestral 1–2. Cada combinação ficou inalterada em 645 municípios. Depois, a captura mais recente foi comparada com a inicial em RREO B6 no [run 48655461548](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48655461548), artefato `16457569769`, e RGF Q3 no [run 48655571179](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48655571179), artefato `16460531199`. Ambos encontraram 645 inalterados, zero selecionados/incertos/desaparecidos, `dispatch_count=0` e `publication_count=0`; os coletores e a gravação de candidatos foram ignorados.
 
-As duas cópias permanecem no prefixo `candidates`. O primeiro snapshot ainda não foi promovido para uma chave canônica de baseline: a validação comprova consistência da captura, enquanto a ligação com a aquisição por período permanece o próximo gate. O calendário geral e os seletores RREO/RGF continuam desabilitados; nenhum demonstrativo, SQLite, API ou site de produção foi alterado.
+As três cópias permanecem no prefixo `candidates`; nenhuma foi promovida para baseline canônico. Os runs de RREO B6 e RGF Q3 comprovaram o caminho sem mudanças, não uma aquisição real por delta. A fixture offline do [PR #267](https://github.com/hilaliskandar/mapa_do_tesouro/pull/267) comprovou a seleção de um código e o roundtrip com transporte simulado, mas não chamou Siconfi nem R2. O próximo gate é uma mudança oficial que selecione código(s), seguida de aquisição manual e readback real no R2. Calendário e publicação seguem desativados.
 
 ## Fluxo manual de aquisição seletiva em staging
 

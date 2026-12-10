@@ -189,6 +189,7 @@ jobs:
         if: steps.plan.outputs.has_refresh == 'true'
         id: acquire
         run: |
+          mkdir -p build/candidate
           python3 -m pipeline.acquire.siconfi_periodic_refresh \
             --dataset "$DATASET" \
             --year "$YEAR" \

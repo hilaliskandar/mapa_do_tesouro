@@ -2,19 +2,36 @@
 
 ## Finalidade e limite
 
-Este componente identifica municípios cuja declaração oficial do Siconfi mudou em um período fiscal explicitamente escolhido. Ele compara dois inventários do endpoint público `GET /ords/siconfi/tt/extrato_entregas` e produz um plano legível por máquina. Não consulta a internet, não baixa quadros fiscais, não executa workflows, não modifica o cache R2 e não publica dados.
+O seletor identifica municípios cuja declaração oficial do Siconfi mudou em um período fiscal explicitamente escolhido. Ele compara dois inventários do endpoint público `GET /extrato_entregas` e produz um plano legível por máquina. O coletor `pipeline.acquire.siconfi_delivery_inventory` captura os inventários por exercício e município.
+
+A execução manual `.github/workflows/siconfi-delivery-inventory-sp645.yml` valida a cobertura e o readback, depois guarda o resultado em uma chave versionada no caminho `candidates` do R2. Nenhum demonstrativo fiscal, SQLite, API publicada ou aplicação produtiva é alterado.
 
 O calendário registra uma verificação semanal de metadados para RREO e RGF, mas mantém as duas fontes desativadas. A implantação recorrente só deve ser conectada depois de existir um snapshot oficial durável por exercício e o fluxo de aquisição estar ligado ao período selecionado. O período não é inferido pelo seletor.
 
 ## Entrada
 
-Cada inventário JSON declara `complete: true` (cobertura integral e paginação concluída) e contém uma lista `municipalities`. Cada item tem `codigo_ibge`, `status` e `deliveries`:
+Cada inventário JSON declara `complete: true` e `pagination_complete: true` (cobertura integral e paginação concluída) e contém uma lista `municipalities`. Cada item tem `codigo_ibge`, `status`, hashes das respostas e `deliveries`:
 
 - `responded`: consulta bem-sucedida com uma ou mais linhas;
 - `empty_not_zero`: consulta bem-sucedida sem linha; ausência no extrato não representa valor fiscal zero nem, por si só, atraso;
 - `unavailable`: a fonte não pôde ser consultada, portanto o município não pode ser comparado.
 
-As linhas preservam os campos do extrato usados pelo seletor: `cod_ibge`, `exercicio`, `periodo`, `periodicidade`, `entregavel`, `instituicao`, `tipo_relatorio`, `status_relatorio`, `data_status` e `forma_envio`. O extrato é metadado de entrega; ele não substitui os endpoints dos demonstrativos.
+As linhas preservam os campos do extrato usados pelo seletor: `cod_ibge`, `exercicio`, `periodo`, `periodicidade`, `entregavel`, `instituicao`, `tipo_relatorio`, `status_relatorio`, `data_status` e `forma_envio`. Cada município também registra o hash SHA-256 das respostas originais, o hash por página, o número de páginas e o estado de paginação.
+
+O extrato contém metadados de entrega; não substitui os endpoints dos demonstrativos.
+
+O coletor usa o roster SP645 versionado em
+`governance/DIM_SP645_IBGE_RA_RG_RM_AU_CONSOLIDADA_2026_11_14.csv`, consulta `id_ente` e
+`an_referencia`, percorre páginas ORDS com `limit` e `offset` e impõe pelo menos um segundo
+entre requisições. Uma falha gera registro `unavailable`, mantém o inventário global
+incompleto e impede a persistência pelo workflow. `--limit-codes` serve apenas para diagnóstico
+e nunca gera `complete: true`.
+
+Para capturar e persistir manualmente o primeiro snapshot, executar o workflow
+**SICONFI delivery metadata inventory SP645** na `main`, informando o exercício. O workflow
+produz um artefato de diagnóstico e só grava o snapshot candidato versionado no R2 depois de
+confirmar cobertura de 645/645 municípios, paginação completa e hash idêntico no readback. Não
+há agendamento automático.
 
 ## Seleção e comparação
 
@@ -40,15 +57,17 @@ Para RGF, deve-se informar `--dataset rgf` e a periodicidade municipal (`Q` ou `
 
 ## Portões antes da atualização agendada
 
-1. Capturar e persistir inventário completo dos 645 municípios, registrando horário, parâmetros, paginação, hash da resposta e falhas de cada consulta.
-2. Validar periodicamente o formato real do endpoint e sua paginação; uma resposta parcial não pode ser marcada como inventário completo.
-3. Ligar o plano à aquisição existente por município e período, incluindo os Anexos 03 do RREO e Anexos 01/05 do RGF que o produto já suporta.
-4. Validar no R2 a invalidação/substituição apenas das partições selecionadas, mantendo versões anteriores e manifesto de proveniência.
-5. Rodar o primeiro ciclo como dry run e conferir cobertura e amostra antes de ativar o agendamento. Publicação segue separada da aquisição.
+1. Executar o workflow manual e revisar o artefato: 645 municípios, erros, paginação,
+   distribuição de status e hashes. Não aceitar snapshot incompleto.
+2. Repetir a captura para construir o baseline durável por exercício e validar consistência do formato e endpoint oficial.
+3. Conectar o plano à aquisição existente por município e período, incluindo Anexo 03 do RREO e Anexos 01/05 do RGF que o produto já suporta.
+4. Validar no R2 a atualização somente das partições selecionadas, mantendo snapshots anteriores e manifesto de proveniência.
+5. Rodar o primeiro ciclo de comparação e aquisição como dry run, revisar a cobertura e uma
+   amostra e só depois habilitar o calendário. Publicação permanece separada da aquisição.
 
 ## Referências oficiais
 
-- [Documentação da API Siconfi](https://apidatalake.tesouro.gov.br/docs/siconfi/) — contrato público e operação `extrato_entregas`.
+- [Documentação da API Siconfi](https://apidatalake.tesouro.gov.br/docs/siconfi/) — contrato público, URL base atual, paginação padrão de até 5.000 itens e limite documentado de uma requisição por segundo.
 - [Manual de procedimentos das declarações e da MSC](https://siconfi.tesouro.gov.br/siconfi/pages/public/arquivo/conteudo/Manual_de_Procedimentos_Declaracoes_e_MSC_20_12_2024.pdf) — estados de homologação e retificação.
 - [Alterar periodicidade do RREO e do RGF](https://manualsiconfi.tesouro.gov.br/gestao/alterar-periodicidade-do-rreo-e-do-rgf) — periodicidade do RGF deve ser tratada por ente e exercício.
 - [Coletor de probe já existente](../pipeline/acquire/probe_siconfi_extrato_entregas_2026.py) — nome exato do entregável RREO e filtro de instituição usados no piloto.

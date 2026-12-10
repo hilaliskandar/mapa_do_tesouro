@@ -76,6 +76,8 @@ def _load_inventory(path: Path) -> dict[str, dict[str, Any]]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if payload.get("complete") is not True:
         raise ValueError("inventory must explicitly confirm complete pagination and coverage")
+    if payload.get("pagination_complete") is not True:
+        raise ValueError("inventory must explicitly confirm complete API pagination")
     municipalities = payload.get("municipalities")
     if not isinstance(municipalities, list):
         raise ValueError("inventory must contain a municipalities list")

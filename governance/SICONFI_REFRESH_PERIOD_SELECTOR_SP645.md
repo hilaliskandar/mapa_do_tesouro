@@ -48,6 +48,19 @@ A comparação de planejamento usou a captura inicial como baseline de trabalho 
 
 As duas cópias permanecem no prefixo `candidates`. O primeiro snapshot ainda não foi promovido para uma chave canônica de baseline: a validação comprova consistência da captura, enquanto a ligação com a aquisição por período permanece o próximo gate. O calendário geral e os seletores RREO/RGF continuam desabilitados; nenhum demonstrativo, SQLite, API ou site de produção foi alterado.
 
+## Fluxo manual de aquisição seletiva em staging
+
+O workflow `.github/workflows/siconfi-periodic-refresh-staging.yml` consome dois snapshots candidatos do R2 por run ID e SHA-256, valida exercício, universo e completude e chama o seletor sem inferir o período. Na versão atual, a aquisição está limitada aos produtos que o painel já suporta: RREO Anexo 03 B6 e RGF Anexos 01/05 Q3.
+
+- Se o plano indicar 645 municípios inalterados, o workflow encerra sem chamar os coletores nem gravar novo candidato de aquisição.
+- Se houver municípios selecionados, códigos indeterminados, desaparecidos ou sem baseline interrompem o fluxo para revisão. Caso contrário, o adaptador `pipeline.acquire.siconfi_periodic_refresh` passa somente os códigos selecionados ao coletor existente e limita o output a um diretório por dataset/período.
+- A saída é um artefato candidato versionado no R2, com manifesto, plano, códigos e arquivos selecionados; o workflow exige SHA-256 idêntico no readback. Não sobrescreve o snapshot anterior, não compõe uma nova série integral e não publica.
+- A execução é manual (`workflow_dispatch`); não há evento `schedule`, dispatcher geral ou promoção automática.
+
+A referência canônica de baseline ainda não foi promovida: os snapshots verificados continuam no prefixo `candidates`. Depois do primeiro run manual de staging, revisar o plano e o readback. A ativação recorrente depende de um ciclo em que haja códigos selecionados e de validação do tratamento seletivo; a captura atual, idêntica, cobre apenas o caminho sem mudanças.
+
+
+
 ## Seleção e comparação
 
 1. A execução exige `dataset`, `year`, `periodicity` e `period`. RREO aceita periodicidade `B` e períodos 1–6. RGF aceita `Q` (1–3) ou `S` (1–2); a periodicidade do RGF deve ser informada por execução, pois pode variar por ente e exercício.
@@ -74,9 +87,9 @@ Para RGF, deve-se informar `--dataset rgf` e a periodicidade municipal (`Q` ou `
 
 1. **Concluído em 10/12:** duas capturas manuais integrais; 645/645 municípios, paginação completa, hashes e readback verificados.
 2. **Concluído em 10/12:** repetição idêntica no conteúdo para as 645 respostas; 11 comparações por período sem seleção, indeterminação ou desaparecimento. Os snapshots permanecem candidatos até definir a referência de baseline.
-3. **Próximo:** conectar o plano à aquisição existente por município e período, incluindo Anexo 03 do RREO e Anexos 01/05 do RGF já suportados.
-4. Validar no R2 a atualização somente das partições selecionadas, mantendo snapshots anteriores e manifesto de proveniência.
-5. Executar em staging um ciclo seletivo que cubra resposta inalterada e alteração de metadados, verificar cobertura e readback, e só então avaliar a ativação do calendário. Publicação permanece separada da aquisição.
+3. **Implementado no fluxo manual de staging:** conectar o plano ao coletor existente para os produtos atuais RREO B6 e RGF Q3; o workflow não tem agenda e mantém a publicação separada.
+4. **Próximo:** executar o workflow contra os dois snapshots verificados, conferir que o plano sem mudanças não chama API de demonstrativos nem grava candidato de aquisição.
+5. Antes de qualquer agenda, validar em fixture controlada o caminho de alteração de metadados, revisar o candidato seletivo e seu readback R2, preservando o snapshot anterior.
 
 ## Referências oficiais
 

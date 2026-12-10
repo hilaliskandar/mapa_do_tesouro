@@ -151,6 +151,37 @@ jobs:
                   raise SystemExit(f"{role} snapshot contains duplicate or unavailable municipalities")
           PY
 
+      - name: Record metadata snapshot provenance
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          year = os.environ["YEAR"]
+          def reference(role):
+              run_id = os.environ[f"{role.upper()}_RUN_ID"]
+              return {
+                  "run_id": run_id,
+                  "object_key": f"sp_645/federal/siconfi/delivery_inventory/{year}/candidates/EXTRATO_ENTREGAS_SP645_{year}_{run_id}.json",
+                  "sha256": os.environ[f"{role.upper()}_SHA256"].lower(),
+              }
+          provenance = {
+              "workflow": "siconfi-periodic-refresh-staging-sp645",
+              "created_at_utc": datetime.now(timezone.utc).isoformat(),
+              "exercise": int(year),
+              "dataset": os.environ["DATASET"],
+              "periodicity": os.environ["PERIODICITY"],
+              "period": int(os.environ["PERIOD"]),
+              "baseline_snapshot": reference("baseline"),
+              "current_snapshot": reference("current"),
+              "publication_authorized": False,
+          }
+          Path("build/metadata-provenance.json").write_text(
+              json.dumps(provenance, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
       - name: Build the period-specific comparison plan
         id: plan
         run: |
@@ -206,7 +237,7 @@ jobs:
         if: steps.plan.outputs.has_refresh == 'true'
         run: |
           tar -czf "build/siconfi_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}_${GITHUB_RUN_ID}.tar.gz" \
-            -C build plan.json refresh-codes.txt candidate
+            -C build plan.json refresh-codes.txt metadata-provenance.json candidate
           FILE="build/siconfi_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}_${GITHUB_RUN_ID}.tar.gz"
           SHA="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$FILE")"
           KEY="sp_645/federal/siconfi/periodic_refresh/$DATASET/$YEAR/${PERIODICITY}${PERIOD}/candidates/siconfi_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}_${GITHUB_RUN_ID}.tar.gz"

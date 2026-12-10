@@ -1,7 +1,7 @@
 name: SP645 Transferegov financial aggregate staging
 on:
   schedule:
-    - cron: "0 15 * * 3"
+    - cron: "15 15 * * 3"
   push:
     branches: [main]
     paths:

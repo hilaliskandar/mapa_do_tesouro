@@ -60,7 +60,7 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "two complete SP645 delivery-metadata snapshots are persisted as candidates and compare identically; manual period-selected staging runs for RREO B6 and RGF Q3 passed with 645 unchanged and no acquisition calls or candidate writes; selected-code acquisition/readback remains unvalidated",
+      "implementation": "two complete SP645 metadata snapshots persisted as candidates; manual no-change staging passed for RREO B6 and RGF Q3; CI fixture selected one synthetic municipality and verified the existing collector adapter plus package SHA-256 using simulated R2 transport; no SICONFI call or real R2 write in fixture; real selected-code candidate readback pending",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
         "required_parameters": [
@@ -75,7 +75,7 @@
         ],
         "ambiguous_or_disappeared_records": "quarantine for review; never infer zero or delete prior data",
         "side_effects": "selector only; no workflow dispatch or publication",
-        "activation_gate": "validate a controlled changed-metadata fixture through selective acquisition, candidate persistence and verified R2 readback; then establish a durable baseline reference before any recurring schedule",
+        "activation_gate": "when official target-period metadata changes, run manual staging against complete official snapshots, verify only affected municipalities are acquired and candidate SHA-256 readback from real R2; then establish durable baseline reference before any recurring schedule",
         "enabled": false
       },
       "schedule": [
@@ -97,7 +97,7 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "two complete SP645 delivery-metadata snapshots are persisted as candidates and compare identically; manual period-selected staging runs for RREO B6 and RGF Q3 passed with 645 unchanged and no acquisition calls or candidate writes; selected-code acquisition/readback remains unvalidated",
+      "implementation": "two complete SP645 metadata snapshots persisted as candidates; manual no-change staging passed for RREO B6 and RGF Q3; CI fixture selected one synthetic municipality and verified the existing collector adapter plus package SHA-256 using simulated R2 transport; no SICONFI call or real R2 write in fixture; real selected-code candidate readback pending",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
         "required_parameters": [
@@ -112,7 +112,7 @@
         ],
         "ambiguous_or_disappeared_records": "quarantine for review; never infer zero or delete prior data",
         "side_effects": "selector only; no workflow dispatch or publication",
-        "activation_gate": "validate a controlled changed-metadata fixture through selective acquisition, candidate persistence and verified R2 readback; then establish a durable baseline reference before any recurring schedule",
+        "activation_gate": "when official target-period metadata changes, run manual staging against complete official snapshots, verify only affected municipalities are acquired and candidate SHA-256 readback from real R2; then establish durable baseline reference before any recurring schedule",
         "enabled": false
       },
       "schedule": [

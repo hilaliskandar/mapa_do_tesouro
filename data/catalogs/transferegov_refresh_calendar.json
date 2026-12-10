@@ -16,10 +16,14 @@
       "id": "transferegov_financial_aggregates_sp645",
       "cadence": "weekly",
       "weekday": "Wednesday",
-      "local_time": "12:00",
+      "local_time": "12:15",
       "action": "aggregate_and_stage",
       "workflow": ".github/workflows/sp645-transferegov-financial.yml",
-      "aggregate_grain": ["codigo_ibge", "ano", "etapa"],
+      "aggregate_grain": [
+        "codigo_ibge",
+        "ano",
+        "etapa"
+      ],
       "process_level_queries": false,
       "individual_records_persisted": false,
       "canonical_catalog_update": false,

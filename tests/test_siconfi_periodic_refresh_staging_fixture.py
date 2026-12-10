@@ -108,7 +108,7 @@ class SiconfiSelectedRefreshFixtureTest(unittest.TestCase):
                 )
                 normalized_csv.parent.mkdir(parents=True, exist_ok=True)
                 normalized_csv.write_text(
-                    f"codigo_ibge;exercicio;periodo\\n{selected};2026;6\\n",
+                    f"codigo_ibge;exercicio;periodo\n{selected};2026;6\n",
                     encoding="utf-8",
                 )
                 return {

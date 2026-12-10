@@ -60,7 +60,7 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "two complete SP645 delivery-metadata snapshots for 2026 are persisted as candidates and compare identically; period-specific acquisition wiring and a durable baseline reference remain pending",
+      "implementation": "two complete SP645 delivery-metadata snapshots for 2026 are persisted as candidates and compare identically; manual period-selected staging workflow defined for the current product; first staging run pending",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
         "required_parameters": [
@@ -75,7 +75,7 @@
         ],
         "ambiguous_or_disappeared_records": "quarantine for review; never infer zero or delete prior data",
         "side_effects": "selector only; no workflow dispatch or publication",
-        "activation_gate": "select a durable baseline candidate and connect the period-specific plan to the existing acquisition workflow",
+        "activation_gate": "complete a manual period-selected staging run with verified readback, then establish a durable baseline reference before any recurring schedule",
         "enabled": false
       },
       "schedule": [
@@ -97,7 +97,7 @@
       "check_cadence": "weekly Monday",
       "window": "current and previous reporting period; delivery/version changes",
       "trigger": "new delivery or revised declaration",
-      "implementation": "two complete SP645 delivery-metadata snapshots for 2026 are persisted as candidates and compare identically; period-specific acquisition wiring and a durable baseline reference remain pending",
+      "implementation": "two complete SP645 delivery-metadata snapshots for 2026 are persisted as candidates and compare identically; manual period-selected staging workflow defined for the current product; first staging run pending",
       "period_selector": {
         "endpoint": "GET /ords/siconfi/tt/extrato_entregas",
         "required_parameters": [
@@ -112,7 +112,7 @@
         ],
         "ambiguous_or_disappeared_records": "quarantine for review; never infer zero or delete prior data",
         "side_effects": "selector only; no workflow dispatch or publication",
-        "activation_gate": "select a durable baseline candidate and connect the period-specific plan to the existing acquisition workflow",
+        "activation_gate": "complete a manual period-selected staging run with verified readback, then establish a durable baseline reference before any recurring schedule",
         "enabled": false
       },
       "schedule": [

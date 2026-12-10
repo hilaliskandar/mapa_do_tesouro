@@ -109,6 +109,62 @@ def test_rgf_state_supports_indexed_shard(tmp_path, monkeypatch):
     assert result["expected_raw_files"] == 2
 
 
+def test_rgf_state_can_target_explicit_codes(tmp_path, monkeypatch):
+    geo = tmp_path / "sp.json"
+    geo.write_text(
+        json.dumps(
+            {
+                "features": [
+                    {"properties": {"id": "3500105", "name": "A"}},
+                    {"properties": {"id": "3500204", "name": "B"}},
+                    {"properties": {"id": "3500303", "name": "C"}},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "SiconfiClient", FakeClient)
+
+    result = module.acquire_state_year(
+        geo,
+        2025,
+        tmp_path / "raw",
+        tmp_path / "normalized.csv",
+        min_interval=0,
+        only_codes={"3500204"},
+        expected_municipalities=3,
+    )
+
+    assert result["municipalities_requested"] == 1
+    assert result["expected_raw_files"] == 2
+    assert result["normalization"]["rows"] == 1
+    assert result["normalization"]["issues"] == 0
+
+
+def test_rgf_targeted_codes_reject_unknown_codes(tmp_path, monkeypatch):
+    geo = tmp_path / "sp.json"
+    geo.write_text(
+        json.dumps({"features": [{"properties": {"id": "3500105", "name": "A"}}]}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(module, "SiconfiClient", FakeClient)
+
+    try:
+        module.acquire_state_year(
+            geo,
+            2025,
+            tmp_path / "raw",
+            tmp_path / "normalized.csv",
+            min_interval=0,
+            only_codes={"3599999"},
+            expected_municipalities=1,
+        )
+    except ValueError as exc:
+        assert "Unknown municipality codes" in str(exc)
+    else:
+        raise AssertionError("unknown municipality code should be rejected")
+
+
 def test_rgf_reuses_valid_raw_cache_without_api_calls(tmp_path, monkeypatch):
     geo = tmp_path / "sp.json"
     geo.write_text(

@@ -1,0 +1,280 @@
+name: SICONFI period-selected refresh staging SP645
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: Fiscal exercise represented by both metadata snapshots
+        required: true
+        default: "2026"
+        type: string
+      dataset:
+        description: Current platform periodic product
+        required: true
+        type: choice
+        options:
+          - rreo
+          - rgf
+      periodicity:
+        description: RREO uses B; current RGF product uses Q
+        required: true
+        type: choice
+        options:
+          - B
+          - Q
+          - S
+      period:
+        description: Current platform products use RREO B6 or RGF Q3
+        required: true
+        default: "6"
+        type: string
+      baseline_run_id:
+        description: Run ID of the earlier complete SICONFI metadata candidate
+        required: true
+        type: string
+      baseline_sha256:
+        description: SHA-256 of the earlier R2 metadata candidate
+        required: true
+        type: string
+      current_run_id:
+        description: Run ID of the later complete SICONFI metadata candidate
+        required: true
+        type: string
+      current_sha256:
+        description: SHA-256 of the later R2 metadata candidate
+        required: true
+        type: string
+      min_interval:
+        description: Minimum seconds between official SICONFI API requests
+        required: true
+        default: "1.05"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siconfi-periodic-refresh-${{ inputs.dataset }}-${{ inputs.year }}-${{ inputs.periodicity }}-${{ inputs.period }}
+  cancel-in-progress: false
+
+jobs:
+  plan-and-stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      YEAR: ${{ inputs.year }}
+      DATASET: ${{ inputs.dataset }}
+      PERIODICITY: ${{ inputs.periodicity }}
+      PERIOD: ${{ inputs.period }}
+      MIN_INTERVAL: ${{ inputs.min_interval }}
+      BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+      BASELINE_SHA256: ${{ inputs.baseline_sha256 }}
+      CURRENT_RUN_ID: ${{ inputs.current_run_id }}
+      CURRENT_SHA256: ${{ inputs.current_sha256 }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_R2_BUCKET: financas-municipais-sp-canonico
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate selected product and snapshot references
+        run: |
+          python3 - <<'PY'
+          import os, re
+          year = int(os.environ["YEAR"])
+          dataset = os.environ["DATASET"]
+          periodicity = os.environ["PERIODICITY"]
+          period = int(os.environ["PERIOD"])
+          interval = float(os.environ["MIN_INTERVAL"])
+          expected = {"rreo": ("B", 6), "rgf": ("Q", 3)}
+          if not 2000 <= year <= 2100:
+              raise SystemExit("Invalid fiscal year")
+          if dataset not in expected or expected[dataset] != (periodicity, period):
+              raise SystemExit("Only current platform products RREO B6 and RGF Q3 are supported")
+          if not 1.0 <= interval <= 120.0:
+              raise SystemExit("min_interval must be between 1 and 120 seconds")
+          for name in ("BASELINE_RUN_ID", "CURRENT_RUN_ID"):
+              if not re.fullmatch(r"[0-9]{1,20}", os.environ[name]):
+                  raise SystemExit(f"Invalid {name}")
+          if os.environ["BASELINE_RUN_ID"] == os.environ["CURRENT_RUN_ID"]:
+              raise SystemExit("Baseline and current snapshot run IDs must differ")
+          for name in ("BASELINE_SHA256", "CURRENT_SHA256"):
+              if not re.fullmatch(r"[0-9a-fA-F]{64}", os.environ[name]):
+                  raise SystemExit(f"Invalid {name}")
+          PY
+
+      - name: Download and verify complete metadata snapshots from R2
+        run: |
+          mkdir -p build/metadata
+          for role in baseline current; do
+            if [ "$role" = baseline ]; then
+              RUN_ID="$BASELINE_RUN_ID"
+              SHA="$BASELINE_SHA256"
+            else
+              RUN_ID="$CURRENT_RUN_ID"
+              SHA="$CURRENT_SHA256"
+            fi
+            KEY="sp_645/federal/siconfi/delivery_inventory/$YEAR/candidates/EXTRATO_ENTREGAS_SP645_${YEAR}_${RUN_ID}.json"
+            python3 deployment/download_r2_source.py \
+              --object-key "$KEY" \
+              --output "build/metadata/${role}.json" \
+              --expected-sha256 "$SHA"
+          done
+
+      - name: Validate snapshot exercise and SP645 completeness
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          year = int(os.environ["YEAR"])
+          for role in ("baseline", "current"):
+              data = json.loads(Path(f"build/metadata/{role}.json").read_text(encoding="utf-8"))
+              if data.get("source") != "SICONFI" or data.get("exercise") != year:
+                  raise SystemExit(f"{role} snapshot source/exercise mismatch")
+              if data.get("complete") is not True or data.get("pagination_complete") is not True:
+                  raise SystemExit(f"{role} snapshot is not complete")
+              if data.get("roster_municipalities") != 645 or data.get("requested_municipalities") != 645:
+                  raise SystemExit(f"{role} snapshot does not cover 645 municipalities")
+              if data.get("successful_municipalities") != 645 or data.get("unavailable_municipalities") != 0:
+                  raise SystemExit(f"{role} snapshot has unavailable municipalities")
+              rows = data.get("municipalities")
+              if not isinstance(rows, list) or len(rows) != 645:
+                  raise SystemExit(f"{role} snapshot has an invalid municipality roster")
+              codes = [str(row.get("codigo_ibge", "")) for row in rows]
+              if len(set(codes)) != 645 or any(row.get("status") == "unavailable" for row in rows):
+                  raise SystemExit(f"{role} snapshot contains duplicate or unavailable municipalities")
+          PY
+
+      - name: Record metadata snapshot provenance
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          year = os.environ["YEAR"]
+          def reference(role):
+              run_id = os.environ[f"{role.upper()}_RUN_ID"]
+              return {
+                  "run_id": run_id,
+                  "object_key": f"sp_645/federal/siconfi/delivery_inventory/{year}/candidates/EXTRATO_ENTREGAS_SP645_{year}_{run_id}.json",
+                  "sha256": os.environ[f"{role.upper()}_SHA256"].lower(),
+              }
+          provenance = {
+              "workflow": "siconfi-periodic-refresh-staging-sp645",
+              "created_at_utc": datetime.now(timezone.utc).isoformat(),
+              "exercise": int(year),
+              "dataset": os.environ["DATASET"],
+              "periodicity": os.environ["PERIODICITY"],
+              "period": int(os.environ["PERIOD"]),
+              "baseline_snapshot": reference("baseline"),
+              "current_snapshot": reference("current"),
+              "publication_authorized": False,
+          }
+          Path("build/metadata-provenance.json").write_text(
+              json.dumps(provenance, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Build the period-specific comparison plan
+        id: plan
+        run: |
+          python3 -m pipeline.refresh_siconfi_delivery \
+            --current build/metadata/current.json \
+            --baseline build/metadata/baseline.json \
+            --dataset "$DATASET" \
+            --year "$YEAR" \
+            --periodicity "$PERIODICITY" \
+            --period "$PERIOD" \
+            --require-sp645 \
+            --output build/plan.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          plan = json.loads(Path("build/plan.json").read_text(encoding="utf-8"))
+          if plan["indeterminate_codes"] or plan["disappeared_codes"] or plan["baseline_missing_codes"]:
+              raise SystemExit("Plan contains unresolved municipalities; acquisition is quarantined")
+          codes = plan["refresh_codes"]
+          Path("build/refresh-codes.txt").write_text("".join(f"{code}\n" for code in codes), encoding="utf-8")
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+              output.write(f"has_refresh={'true' if codes else 'false'}\n")
+              output.write(f"refresh_count={len(codes)}\n")
+          print(f"refresh_count={len(codes)} unchanged_count={len(plan['unchanged_codes'])}")
+          PY
+
+      - name: Download pinned SP municipality geometry
+        if: steps.plan.outputs.has_refresh == 'true'
+        run: |
+          mkdir -p build
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/tbrugz/geodata-br/c39dfb040bfd466fe2a476bafed00749c5c42f16/geojson/geojs-35-mun.json" \
+            --output build/sp.geojson
+
+      - name: Acquire only selected municipalities into an isolated candidate
+        if: steps.plan.outputs.has_refresh == 'true'
+        id: acquire
+        run: |
+          mkdir -p build/candidate
+          python3 -m pipeline.acquire.siconfi_periodic_refresh \
+            --dataset "$DATASET" \
+            --year "$YEAR" \
+            --periodicity "$PERIODICITY" \
+            --period "$PERIOD" \
+            --geojson build/sp.geojson \
+            --codes-file build/refresh-codes.txt \
+            --output build/candidate/raw \
+            --normalized-csv "build/candidate/normalized_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}.csv" \
+            --min-interval "$MIN_INTERVAL" \
+            > build/candidate/acquisition-manifest.json
+
+      - name: Persist nonempty candidate and verify R2 readback
+        if: steps.plan.outputs.has_refresh == 'true'
+        run: |
+          tar -czf "build/siconfi_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}_${GITHUB_RUN_ID}.tar.gz" \
+            -C build plan.json refresh-codes.txt metadata-provenance.json candidate
+          FILE="build/siconfi_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}_${GITHUB_RUN_ID}.tar.gz"
+          SHA="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$FILE")"
+          KEY="sp_645/federal/siconfi/periodic_refresh/$DATASET/$YEAR/${PERIODICITY}${PERIOD}/candidates/siconfi_${DATASET}_${YEAR}_${PERIODICITY}${PERIOD}_${GITHUB_RUN_ID}.tar.gz"
+          python3 deployment/upload_r2_source.py \
+            --source "$FILE" \
+            --object-key "$KEY" \
+            --content-type application/gzip \
+            --expected-sha256 "$SHA"
+          python3 deployment/download_r2_source.py \
+            --object-key "$KEY" \
+            --output build/readback.tar.gz \
+            --expected-sha256 "$SHA"
+
+      - name: Publish run summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          plan_path = Path("build/plan.json")
+          with summary.open("a", encoding="utf-8") as out:
+              out.write("### SICONFI period-selected SP645 staging\n\n")
+              out.write(f"- dataset/period: {os.getenv('DATASET')}/{os.getenv('PERIODICITY')}{os.getenv('PERIOD')}\n")
+              out.write(f"- exercise: {os.getenv('YEAR')}\n")
+              if plan_path.exists():
+                  plan = json.loads(plan_path.read_text(encoding="utf-8"))
+                  out.write(f"- selected municipalities: {len(plan['refresh_codes'])}\n")
+                  out.write(f"- unchanged municipalities: {len(plan['unchanged_codes'])}\n")
+                  out.write(f"- indeterminate/disappeared: {len(plan['indeterminate_codes']) + len(plan['disappeared_codes'])}\n")
+              out.write("- automatic schedule/publication: disabled\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: siconfi-periodic-refresh-staging-${{ inputs.dataset }}-${{ inputs.year }}-${{ inputs.periodicity }}${{ inputs.period }}-${{ github.run_id }}
+          path: build/
+          retention-days: 30
+          if-no-files-found: warn

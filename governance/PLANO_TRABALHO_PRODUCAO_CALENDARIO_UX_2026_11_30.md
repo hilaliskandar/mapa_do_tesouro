@@ -142,8 +142,9 @@ As cinco jornadas principais são concluídas sem perda de contexto; programas/a
 1. **Concluída — plataforma publicada:** v0.7.0 publicada em 02/12; workflow #14 e QA remoto passaram (run [46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935); registro [PR #251](https://github.com/hilaliskandar/mapa_do_tesouro/pull/251)). A PR #235 foi encerrada sem merge; a integração funcional foi feita seletivamente pela PR #236.
 2. **Concluída — base de metadados Siconfi:** duas capturas de 2026 cobriram 645/645 municípios, com paginação e readback válidos. As 645 respostas e as 17.997 linhas permaneceram idênticas.
 3. **Concluída — comparação de planejamento:** RREO B1–B6, RGF Q1–Q3 e RGF S1–S2 comparados com o seletor existente; cada combinação manteve 645 códigos inalterados, sem casos incertos ou desaparecidos, `dispatch_count=0` e `publication_count=0`.
-4. **Agora — aquisição seletiva Siconfi:** conectar o plano aos coletores existentes de RREO Anexo 03 e RGF Anexos 01/05; definir uma referência de baseline no R2, preservar snapshots e manifestos, e validar atualização seletiva e readback em staging.
-5. **Depois — calendário geral:** só habilitar um dispatcher recorrente após o piloto manual em staging, persistência durável do ledger, idempotência e tratamento de vazio/falha. Publicação continua separada.
+4. **Concluído — staging sem mudanças Siconfi:** o seletor foi ligado aos coletores existentes e executado manualmente para RREO B6 e RGF Q3. Os dois runs compararam os snapshots completos, encontraram 645 municípios inalterados e não chamaram coletores nem gravaram candidatos.
+5. **Agora — validar seleção/aquisição:** exercitar com fixture controlada o caso de metadado alterado, restringir a coleta aos códigos selecionados, gravar candidato imutável com manifesto e confirmar readback por SHA-256 no R2. Manter os snapshots atuais como candidatos até definir referência canônica.
+6. **Depois — calendário geral:** avaliar um dispatcher recorrente somente após validar aquisição seletiva, persistência durável do ledger, idempotência e tratamento de vazio/falha. Publicação continua separada.
 6. **UX P1/P2:** trabalhar apenas problemas observados nas jornadas da plataforma publicada, em cortes pequenos e verificáveis.
 7. **Limite de escopo:** consultar e atualizar fontes oficiais da plataforma e seus metadados/agregados; detalhes de processos individuais ficam fora desta trilha.
 
@@ -156,9 +157,14 @@ Atualizar esta tabela a cada gate concluído. Não marcar como concluído com ba
 | Release incremental | Concluída: v0.7.0 publicada em 02/12/2026 | Workflow #14, run [46894954935](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46894954935); QA remoto e registro [PR #251](https://github.com/hilaliskandar/mapa_do_tesouro/pull/251). |
 | Calendário geral | Dry-run; oito fontes do catálogo v0.3 desabilitadas; sem publicação automática | Catálogo `data/catalogs/source_refresh_calendar.json`; workflows dedicados mantêm operação própria. |
 | Siconfi metadados | Duas capturas completas e idênticas; comparação em 11 períodos sem mudança | Runs [48550862615](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48550862615) e [48562782420](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48562782420); hashes e chaves R2 no guia [SICONFI_REFRESH_PERIOD_SELECTOR_SP645.md](SICONFI_REFRESH_PERIOD_SELECTOR_SP645.md). |
-| Aquisição seletiva Siconfi | Próximo gate, ainda não conectado ao seletor | Conectar RREO/RGF por município e período, validar R2/readback em staging, sem agenda recorrente. |
+| Aquisição seletiva Siconfi | Planejamento/staging sem mudanças validado em RREO B6 e RGF Q3; o ramo com códigos selecionados ainda não exercitado | Fixture controlada para código selecionado → coletor seletivo → candidato R2 → readback SHA-256. Agenda segue desligada. |
 | UX P0 | Concluída e publicada na v0.7.0 | QA de prévia [46418371514](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/46418371514) e QA remoto de produção registrado no PR #251. |
 | UX P1/P2 | Ainda não iniciada | Só priorizar ajustes sustentados por problemas observados nas jornadas. |
+
+### Registro da validação Siconfi — 10/12/2026
+
+- O workflow manual de staging foi executado para RREO B6 (run [48570734702](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48570734702), artefato `16417407033`) e RGF Q3 (run [48571017725](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48571017725`, artefato `16418020038`). Em ambos: snapshots completos e hashes conferidos, roster 645/645, 645 códigos inalterados, zero selecionados/incertos/desaparecidos e `dispatch_count=0`. As etapas de geometria, aquisição, gravação e readback de candidato foram ignoradas, sem chamadas aos demonstrativos.
+- **Interpretação:** o caminho de no-op está comprovado para os produtos correntes; isso não valida a aquisição quando existe mudança nem autoriza a agenda. Próximo gate: fixture controlada, coleta apenas dos códigos selecionados, candidato imutável no R2 e readback SHA-256. Depois definir a referência canônica de baseline; manter o calendário geral e Siconfi desligados.
 
 ### Registro desta retomada — 30/11/2026
 

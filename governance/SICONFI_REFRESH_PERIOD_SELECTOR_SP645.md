@@ -57,7 +57,7 @@ O workflow `.github/workflows/siconfi-periodic-refresh-staging.yml` consome dois
 - A saída é um artefato candidato versionado no R2, com manifesto, plano, códigos e arquivos selecionados; o workflow exige SHA-256 idêntico no readback. Não sobrescreve o snapshot anterior, não compõe uma nova série integral e não publica.
 - A execução é manual (`workflow_dispatch`); não há evento `schedule`, dispatcher geral ou promoção automática.
 
-A referência canônica de baseline ainda não foi promovida: os snapshots verificados continuam no prefixo `candidates`. Depois do primeiro run manual de staging, revisar o plano e o readback. A ativação recorrente depende de um ciclo em que haja códigos selecionados e de validação do tratamento seletivo; a captura atual, idêntica, cobre apenas o caminho sem mudanças.
+A referência canônica de baseline ainda não foi promovida: os snapshots verificados continuam no prefixo `candidates`. Em 10/12/2026 foram executados dois runs manuais de staging com esses snapshots: RREO B6 no [run 48570734702](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48570734702), artefato `16417407033`, e RGF Q3 no [run 48571017725](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48571017725), artefato `16418020038`. Ambos validaram snapshots e roster 645/645; cada plano registrou 645 inalterados, zero códigos selecionados, indeterminados ou desaparecidos, `dispatch_count=0` e `publication_count=0`. As etapas de baixar geometria, chamar coletores e persistir/readback de candidato foram corretamente ignoradas. Portanto, os runs comprovam somente o caminho sem mudanças; não promovem baseline nem validam a aquisição seletiva com códigos selecionados.
 
 
 
@@ -88,8 +88,9 @@ Para RGF, deve-se informar `--dataset rgf` e a periodicidade municipal (`Q` ou `
 1. **Concluído em 10/12:** duas capturas manuais integrais; 645/645 municípios, paginação completa, hashes e readback verificados.
 2. **Concluído em 10/12:** repetição idêntica no conteúdo para as 645 respostas; 11 comparações por período sem seleção, indeterminação ou desaparecimento. Os snapshots permanecem candidatos até definir a referência de baseline.
 3. **Implementado no fluxo manual de staging:** conectar o plano ao coletor existente para os produtos atuais RREO B6 e RGF Q3; o workflow não tem agenda e mantém a publicação separada.
-4. **Próximo:** executar o workflow contra os dois snapshots verificados, conferir que o plano sem mudanças não chama API de demonstrativos nem grava candidato de aquisição.
-5. Antes de qualquer agenda, validar em fixture controlada o caminho de alteração de metadados, revisar o candidato seletivo e seu readback R2, preservando o snapshot anterior.
+4. **Concluído em 10/12:** executar o workflow de staging para RREO B6 e RGF Q3 contra os snapshots verificados. Em ambos, 645 municípios inalterados; chamadas aos coletores e gravação de candidato foram ignoradas. Evidências e artefatos: runs [48570734702](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48570734702) e [48571017725](https://github.com/hilaliskandar/mapa_do_tesouro/actions/runs/48571017725), artefatos `16417407033` e `16418020038`.
+5. **Próximo:** usar fixture controlada de mudança de metadados para exercitar a lista de códigos selecionados, a chamada restrita ao coletor, a criação do candidato e o readback por SHA-256 no R2. Confirmar também que casos indeterminados/interrompidos não escrevem candidato e preservam snapshots anteriores.
+6. Depois da validação seletiva, definir e documentar a referência canônica de baseline. Só então avaliar uma agenda recorrente; o calendário geral permanece desligado e publicação continua manual.
 
 ## Referências oficiais
 

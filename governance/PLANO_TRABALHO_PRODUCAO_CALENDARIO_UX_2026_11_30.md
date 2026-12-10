@@ -146,8 +146,8 @@ As cinco jornadas principais são concluídas sem perda de contexto; programas/a
 5. **Concluído — fixture seletiva offline:** PR #267 e Core CI confirmaram que uma mudança sintética seleciona apenas um município do roster SP645, chega restrita ao coletor existente e forma pacote com readback SHA-256 em transporte R2 simulado. Não houve chamada ao Siconfi nem escrita no R2 real.
 6. **Próximo — staging com fonte oficial alterada:** quando surgir mudança em RREO B6 ou RGF Q3, executar o workflow manual com snapshots oficiais; confirmar códigos afetados, saída isolada, manifesto, candidato e readback SHA-256 no R2 real. Não adulterar snapshots oficiais para induzir seleção; manter as duas capturas como candidatas até validar a referência canônica.
 7. **Depois — calendário geral:** só avaliar dispatcher recorrente após validação operacional de aquisição seletiva e persistência no R2, baseline durável, idempotência e tratamento de vazio/falha. Publicação continua separada.
-7. **UX P1/P2:** trabalhar apenas problemas observados nas jornadas da plataforma publicada, em cortes pequenos e verificáveis.
-8. **Limite de escopo:** consultar e atualizar fontes oficiais da plataforma e seus metadados/agregados; detalhes de processos individuais ficam fora desta trilha.
+8. **UX P1/P2:** trabalhar apenas problemas observados nas jornadas da plataforma publicada, em cortes pequenos e verificáveis.
+9. **Limite de escopo:** consultar e atualizar fontes oficiais da plataforma e seus metadados/agregados; detalhes de processos individuais ficam fora desta trilha.
 
 ## Registro de execução
 

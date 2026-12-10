@@ -45,6 +45,7 @@ def acquire_state_year(
     min_interval: float = 1.05,
     limit_codes: int | None = None,
     start_index: int = 0,
+    only_codes: set[str] | None = None,
     expected_municipalities: int | None = 645,
 ) -> dict:
     codes = load_codes(geojson)
@@ -54,8 +55,20 @@ def acquire_state_year(
         )
     if start_index < 0 or start_index > len(codes):
         raise ValueError(f"Invalid start_index: {start_index}")
-    tail = codes[start_index:]
-    selected = tail[:limit_codes] if limit_codes is not None else tail
+    if only_codes is not None:
+        if limit_codes is not None or start_index:
+            raise ValueError("only_codes cannot be combined with limit_codes or start_index")
+        requested = {str(code).strip() for code in only_codes if str(code).strip()}
+        available = {code for code, _ in codes}
+        unknown = sorted(requested - available)
+        if not requested:
+            raise ValueError("only_codes must contain at least one municipality code")
+        if unknown:
+            raise ValueError(f"Unknown municipality codes: {unknown}")
+        selected = [(code, name) for code, name in codes if code in requested]
+    else:
+        tail = codes[start_index:]
+        selected = tail[:limit_codes] if limit_codes is not None else tail
     client = SiconfiClient(min_interval=min_interval)
 
     completed_now = 0
@@ -201,6 +214,7 @@ def main() -> None:
     parser.add_argument("--min-interval", type=float, default=1.05)
     parser.add_argument("--limit-codes", type=int)
     parser.add_argument("--start-index", type=int, default=0)
+    parser.add_argument("--only-codes", nargs="+")
     parser.add_argument("--expected-municipalities", type=int, default=645)
     args = parser.parse_args()
 
@@ -212,6 +226,7 @@ def main() -> None:
         min_interval=args.min_interval,
         limit_codes=args.limit_codes,
         start_index=args.start_index,
+        only_codes=set(args.only_codes) if args.only_codes else None,
         expected_municipalities=args.expected_municipalities,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
